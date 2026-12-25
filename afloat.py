@@ -138,6 +138,19 @@ def write_assets(folder, look):
             30, 62, f'<rect x="{15 - w / 2:g}" y="48" width="{w}" height="3" rx="1.500" fill="{look.linie}"/>'))
 
 
+    # Dasselbe hochkant für Leisten links und rechts
+    (folder / 'leiste-seite.svg').write_text(svg.format(
+        62, 64, f'<rect x="8.500" y=".5" width="45" height="63" rx="15.500" fill="{c["@bg"]}" {rand}/>'))
+    for name, farbe in (('hover', c['@bg2']), ('aktiv', c['@bg3']), ('ruf', getoent(.4)), ('fortschritt', getoent(.32))):
+        x, breit = (16, 30) if name == 'fortschritt' else (10, 42)      # wieder: den Strich freilassen
+        (folder / f'{name}-seite.svg').write_text(svg.format(
+            62, 40, f'<rect x="{x}" width="{breit}" height="40" rx="10" fill="{farbe}"/>'))
+    for seite, x in (('links', 11), ('rechts', 48)):      # der Strich liegt am Bildschirmrand
+        for name, h in (('offen', 10), ('vorn', 22)):
+            (folder / f'strich-{name}-{seite}.svg').write_text(svg.format(
+                62, 30, f'<rect x="{x}" y="{15 - h / 2:g}" width="3" height="{h}" rx="1.500" fill="{look.linie}"/>'))
+
+
 def remove_own(folder, keep=None):
     """Löscht nur Ordner, die dieses Skript angelegt hat."""
     for f in folder.glob(NAME + '*'):
