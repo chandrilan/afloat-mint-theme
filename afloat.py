@@ -125,14 +125,13 @@ def write_assets(folder, look):
     # Leiste: 62 hoch, davon je 8 oben und unten durchsichtig
     (folder / 'leiste.svg').write_text(svg.format(
         64, 62, f'<rect x=".5" y="8.500" width="63" height="45" rx="15.500" fill="{c["@bg"]}" {rand}/>'))
-    leer = 'none'
-    for name, kachel, w, farbe in (('hover', c['@bg2'], 0, leer), ('offen', leer, 5, c['@fg']),
-                                   ('offen-hover', c['@bg2'], 5, c['@fg']), ('aktiv', c['@bg3'], 16, look.linie),
-                                   ('ruf', look.linie + '55', 16, look.linie)):
+    # Kacheln dehnen sich mit dem Knopf, der Strich liegt als eigenes Bild darüber und sitzt so immer genau in der Mitte
+    for name, farbe in (('hover', c['@bg2']), ('aktiv', c['@bg3']), ('ruf', look.linie + '55')):
         (folder / f'{name}.svg').write_text(svg.format(
-            40, 62, f'<rect y="10.500" width="40" height="41" rx="10" fill="{kachel}"/>'
-                    # unterhalb von 32 Pixel großen Symbolen, die ihre Fläche ganz füllen
-                    f'<rect x="{20 - w / 2}" y="48.500" width="{w}" height="2" rx="1" fill="{farbe}"/>'))
+            40, 62, f'<rect y="10" width="40" height="42" rx="10" fill="{farbe}"/>'))
+    for name, w in (('offen', 10), ('vorn', 22)):
+        (folder / f'strich-{name}.svg').write_text(svg.format(
+            30, 62, f'<rect x="{15 - w / 2:g}" y="48" width="{w}" height="3" rx="1.500" fill="{look.linie}"/>'))
 
 
 def remove_own(folder, keep=None):
@@ -756,7 +755,9 @@ SPICES = HOME / '.config/cinnamon/spices'
 SPICE_WERTE = {
     # Erweiterung "Rounded Corners", falls installiert
     'RoundedCorners@klangman': {'auto-include': True, 'corner-radius': 12, 'corners-top': True, 'corners-bottom': True,
-                                'disable-maximized': False, 'new-install': 0},
+                                'disable-maximized': False, 'new-install': 0,
+                                # sanfter Schatten, sonst wirkt der Spalt über der Leiste dunkler als der darunter
+                                'shadow-size': 14, 'shadow-offset': 2, 'shadow-opacity': 16, 'shadow-unfocused-opacity': 12},
     # Erweiterung "Burn My Windows": 6 = Glide (sanft einschweben), 26 = Magic Lamp (in die Leiste gleiten)
     'CinnamonBurnMyWindows@klangman': {
         'open-window-effect': 6, 'close-window-effect': 6, 'dialog-open-effect': 6, 'dialog-close-effect': 6,
@@ -854,11 +855,15 @@ def spices():
                 d = json.loads(f.read_text())
             except ValueError:
                 continue
-            if str(f) in alt:
+            bekannt = alt.get(str(f))
+            # Mit einer neuen Fassung hinzugekommene Werte nur setzen, wenn dort noch der Standard steht
+            neu = {k: d[k]['value'] for k in werte if 'value' in d.get(k, {}) and
+                   (bekannt is None or k not in bekannt and d[k]['value'] == d[k].get('default'))}
+            if bekannt is not None and not neu:
                 continue
-            alt[str(f)] = {k: d[k]['value'] for k in werte if 'value' in d.get(k, {})}
+            alt[str(f)] = {**(bekannt or {}), **neu}
             merker.write_text(json.dumps(alt))
-            for k in alt[str(f)]:
+            for k in neu:
                 d[k]['value'] = werte[k]
             f.write_text(json.dumps(d, indent=4, ensure_ascii=False))
     merker.write_text(json.dumps(alt))
@@ -973,7 +978,7 @@ def an(look, mode, wunsch):
         put(b, 'org.cinnamon', k, v)
     # Die Anordnung wird nur beim ersten Mal oder auf Wunsch angefasst
     put(b, 'org.gnome.Terminal.Legacy.Settings', 'theme-variant', q('light' if look.hell else 'dark'))
-    res = applets(mode or 'mitte') if mode or erstes_mal else None
+    res = applets(mode or 'links') if mode or erstes_mal else None
     if res:
         pid, rows = res
         put(b, 'org.cinnamon', 'enabled-applets', GLib.Variant('as', rows).print_(False))
@@ -1240,7 +1245,7 @@ def frage(text, auswahl, vorgabe, pfad=False):
 
 def stand():
     """Was gerade eingerichtet ist, als Vorgabe für die Fragen."""
-    s = {'modus': 'dunkel', 'farbe': 'blau', 'bild': 'huegel', 'menue': menue_wahl(None), 'apps': 'mitte',
+    s = {'modus': 'dunkel', 'farbe': 'blau', 'bild': 'huegel', 'menue': menue_wahl(None), 'apps': 'links',
          'libreoffice': 'ruhig', 'effekte': 'aus'}
     if not BACKUP.exists():
         return s
@@ -1251,6 +1256,7 @@ def stand():
     s['bild'] = motiv_von(aktuelles_bild()) or 'behalten'
     cinnamon = settings('org.cinnamon')
     zone = {}
+    s['apps'] = 'mitte'
     for zeile in cinnamon.get_strv('enabled-applets'):
         _, ort, _, name = zeile.split(':')[:4]
         zone.setdefault('liste' if 'window-list@' in name else 'menue' if 'menu@' in name.lower() else name, ort)
@@ -1277,13 +1283,13 @@ def fragen(a, menues):
         fremd = a.fuer != ich
     da = BACKUP.exists() and not fremd
     vor = stand() if not fremd else {'modus': 'dunkel', 'farbe': 'blau', 'bild': 'huegel', 'menue': 'kacheln',
-                                     'apps': 'mitte', 'libreoffice': 'ruhig', 'effekte': 'aus'}
+                                     'apps': 'links', 'libreoffice': 'ruhig', 'effekte': 'aus'}
     for k, text, auswahl in (
             ('modus', 'Hell oder dunkel?', ['dunkel', 'hell']),
             ('farbe', 'Farbe?', list(FARBEN)),
             ('bild', 'Hintergrundbild? (auch der Pfad zu einem eigenen Bild geht)', [*MOTIVE, 'behalten']),
             ('menue', 'Symbol des Startmenüs?', menues),
-            ('apps', 'Wo stehen die Programme in der Leiste? (alles-mitte: Menü auch in der Mitte)', ['mitte', 'links', 'alles-mitte']),
+            ('apps', 'Wo stehen die Programme in der Leiste? (alles-mitte: Menü auch in der Mitte)', ['links', 'mitte', 'alles-mitte']),
             ('libreoffice', 'LibreOffice: ruhige oder volle Ansicht?', ['ruhig', 'voll']),
             ('effekte', 'Fenster-Animationen und runde Ecken unten? (lädt zwei Erweiterungen)', ['an', 'aus'])):
         antwort = frage(text, auswahl, vor[k], k == 'bild')

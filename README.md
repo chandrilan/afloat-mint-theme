@@ -35,7 +35,7 @@ Mit Optionen entfallen die Fragen:
 |---|---|
 | `--modus` | `dunkel`, `hell` |
 | `--farbe` | `blau`, `violett`, `rosa`, `koralle`, `gruen`, `tuerkis` |
-| `--apps` | `mitte`, `links`, `alles-mitte` (Menü ebenfalls mittig) |
+| `--apps` | `links` (Standard), `mitte`, `alles-mitte` (Menü ebenfalls mittig) |
 | `--menue` | Symbol des Startmenüs: `kacheln`, `punkte`, `linien`, `ring`, `fenster`, `huegel` |
 | `--bild` | `huegel`, `berge`, `verlauf`, `bogen`, `see`, `wald`, `polarlicht`, `duenen`, `wellen`, `papier`, `horizont`, `behalten` oder der Pfad zu einem eigenen Bild |
 | `--libreoffice` | `ruhig` (aufgeräumt, Standard), `voll` |
