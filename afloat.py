@@ -28,7 +28,8 @@ MARKE = '/* von Afloat angelegt */'
 PREF = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true); // Afloat\n'
 DATA = HOME / '.local/share/afloat'
 BACKUP = DATA / 'backup.json'
-PACKAGES = ['papirus-icon-theme', 'fonts-inter', 'fonts-jetbrains-mono', 'bibata-cursor-theme']
+PACKAGES = ['papirus-icon-theme', 'fonts-inter', 'fonts-jetbrains-mono']
+ZEIGER = 'Bibata-Modern-Classic'      # gehört bei Mint zu mint-cursor-themes
 
 
 # ---------- Farben ----------
@@ -495,6 +496,8 @@ def an(look, mode, wunsch):
     if not settings('org.cinnamon'):
         sys.exit('Das hier ist kein Cinnamon-Desktop. Nichts geändert.')
     missing = [p for p in PACKAGES if not installed(p)]
+    if not Path('/usr/share/icons', ZEIGER).exists():
+        missing.append('mint-cursor-themes')
     if missing:
         print('Diese Pakete fehlen noch:', ', '.join(missing))
         if subprocess.run(['sudo', 'apt-get', 'install', '-y', *missing]).returncode:
@@ -514,7 +517,7 @@ def an(look, mode, wunsch):
     iface = 'org.cinnamon.desktop.interface'
     put(b, iface, 'gtk-theme', q(look.name))
     put(b, iface, 'icon-theme', q(icons))
-    put(b, iface, 'cursor-theme', q('Bibata-Modern-Classic'))
+    put(b, iface, 'cursor-theme', q(ZEIGER))
     put(b, iface, 'font-name', q('Inter 10'))
     put(b, 'org.cinnamon.desktop.wm.preferences', 'titlebar-font', q('Inter Semi-Bold 10'))
     put(b, 'org.nemo.desktop', 'font', q('Inter 10'))
@@ -675,7 +678,7 @@ def root_login_schreiben(home, name):
         c.add_section('Greeter')
     icons = name if (SYS[1] / name).exists() else 'Papirus'
     for k, v in {'background': SYSBILD, 'draw-user-backgrounds': 'false', 'draw-grid': 'false',
-                 'theme-name': name, 'icon-theme-name': icons, 'cursor-theme-name': 'Bibata-Modern-Classic',
+                 'theme-name': name, 'icon-theme-name': icons, 'cursor-theme-name': ZEIGER,
                  'font-name': 'Inter 11'}.items():
         c.set('Greeter', k, v)
     with open(CONF, 'w') as f:

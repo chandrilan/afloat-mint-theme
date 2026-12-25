@@ -25,7 +25,7 @@ cd afloat-mint-theme
 ./install.sh
 ```
 
-Fehlende Pakete (Papirus-Icons, Inter, JetBrains Mono, Bibata-Mauszeiger) installiert das Skript nach Passwortabfrage aus den normalen Mint-Quellen.
+Fehlende Pakete (Papirus-Icons, Inter, JetBrains Mono) installiert das Skript nach Passwortabfrage aus den normalen Mint-Quellen.
 
 | Option | Auswahl |
 |---|---|
@@ -75,3 +75,7 @@ Einfach noch einmal `./install.sh` ausführen, mit denselben Optionen für Modus
 - Getestet mit Mint 27 (Cinnamon 6.8.7) in einer X11-Testumgebung. Wayland ist noch nicht getestet.
 - Flatpak-Apps übernehmen die Farben möglicherweise nicht.
 - Vorhandene `~/.config/gtk-3.0/gtk.css` und `gtk-4.0/gtk.css` sowie eigene `userChrome.css` und `userContent.css` bleiben unangetastet.
+
+## Lizenz
+
+[GPL-3.0-or-later](LICENSE). Das Theme wird auf deinem Rechner aus Mint-Y erzeugt, die Icons stammen aus Papirus. Beide sind nicht Teil dieses Repos.
