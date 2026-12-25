@@ -1,0 +1,57 @@
+
+/* ===== Afloat: Schicht über Mint-Y ===== */
+.panel-bottom, .panel-top { color: @fg; background-color: transparent; border: none; box-shadow: none; font-weight: 600; }
+.panel-bottom { margin: 0 14px; padding: 0; border-image: url("afloat/leiste-unten.svg") 18 18 28 18; }
+.panel-top { margin: 0 14px; padding: 0; border-image: url("afloat/leiste-oben.svg") 28 18 18 18; }
+.panel-bottom .panelLeft:ltr, .panel-top .panelLeft:ltr { padding-left: 8px; }
+.panel-bottom .panelRight:ltr, .panel-top .panelRight:ltr { padding-right: 10px; }
+.applet-box { padding: 0 8px; border-radius: 10px; }
+.panel-bottom .applet-box { margin: 5px 1px 15px 1px; }
+.panel-top .applet-box { margin: 15px 1px 5px 1px; }
+.panel-bottom .applet-separator { padding-bottom: 10px; }
+.panel-top .applet-separator { padding-top: 10px; }
+.applet-cornerbar, .applet-cornerbar-box:hover > .applet-cornerbar { background-color: transparent; border: none; }
+.applet-box:hover, .applet-box:checked { background-color: @bg3; color: @fg; }
+.applet-box, .applet-label, .applet-icon, .applet-label:hover, .applet-label:checked, .applet-icon:hover, .applet-icon:checked, .applet-box:hover .applet-label, .applet-box:checked .applet-label, .applet-box:hover > .applet-icon, .applet-box:checked > .applet-icon { color: @fg; }
+.grouped-window-list-item-box, .grouped-window-list-item-box:hover, .grouped-window-list-item-box:focus { color: @fg; }
+.grouped-window-list-thumbnail-menu { border-radius: 14px; border: 1px solid @rand; padding: 6px; }
+.grouped-window-list-thumbnail-menu .item-box { border-radius: 10px; }
+.menu, .menu-top, .menu-bottom, .menu-left, .menu-right { border-radius: 16px; background-color: @bg; border: 1px solid @rand; box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+.menu-bottom { margin: 0 14px 8px 14px; }
+.menu-top { margin: 8px 14px 0 14px; }
+.popup-sub-menu { background-color: @bg2; }
+.popup-menu-item { border-radius: 8px; margin: 0 6px; }
+.popup-menu-item:active { background-color: @bg3; }
+.appmenu-sidebar, .menu-bottom .appmenu-sidebar { border-radius: 16px 0 0 16px; background-color: @bg2; border-color: @bg2; }
+.menu-top .appmenu-sidebar { border-radius: 16px 0 0 16px; }
+.appmenu-category-button, .appmenu-category-button-selected, .appmenu-category-button-greyed, .appmenu-application-button, .appmenu-application-button-selected { border-radius: 10px; }
+.appmenu-category-button-selected, .appmenu-application-button-selected, .menu-application-button-selected, .menu-category-button-selected { background-color: @bg3; border-radius: 10px; }
+#appmenu-search-entry, #menu-search-entry, .run-dialog-entry { border-radius: 12px; padding: 9px 12px; background-color: @bg2; border: 1px solid @bg3; }
+#appmenu-search-entry:focus, #menu-search-entry:focus, .run-dialog-entry:focus { border: 1px solid @linie; background-color: @bg2; }
+#notification { border-radius: 16px; border: 1px solid @rand; background-color: @bg; box-shadow: 0 6px 20px rgba(0,0,0,0.4); padding: 16px; }
+.notification-button, .notification-icon-button, .sound-button { border-radius: 10px; }
+.calendar-events-main-box { border-radius: 12px; background-color: @bg2; }
+.calendar-today, .calendar-not-today, .calendar-day-base:hover { border-radius: 10px; }
+.popup-menu-item:active, .menu-application-button-selected, .menu-category-button-selected, .menu-category-button:hover { color: @fg; }
+/* Programme in der Leiste */
+.grouped-window-list-item-box { margin: 0 2px; background-color: transparent; }
+.grouped-window-list-item-box.bottom { padding: 0 7px 10px 7px; border-bottom-width: 0; }
+.grouped-window-list-item-box.top { padding: 10px 7px 0 7px; border-bottom-width: 0; }
+.grouped-window-list-item-box:hover, .grouped-window-list-item-box:active, .grouped-window-list-item-box:checked, .grouped-window-list-item-box:focus { background-color: transparent; }
+.grouped-window-list-item-box.bottom:hover { border-image: url("afloat/hover-unten.svg") 16 14 26 14; }
+.grouped-window-list-item-box.top:hover { border-image: url("afloat/hover-oben.svg") 26 14 16 14; }
+.grouped-window-list-item-box.bottom:active { border-image: url("afloat/offen-unten.svg") 16 14 26 14; }
+.grouped-window-list-item-box.top:active { border-image: url("afloat/offen-oben.svg") 26 14 16 14; }
+.grouped-window-list-item-box.bottom:checked { border-image: url("afloat/offen-unten.svg") 16 14 26 14; }
+.grouped-window-list-item-box.top:checked { border-image: url("afloat/offen-oben.svg") 26 14 16 14; }
+.grouped-window-list-item-box.bottom:active:hover { border-image: url("afloat/offen-hover-unten.svg") 16 14 26 14; }
+.grouped-window-list-item-box.top:active:hover { border-image: url("afloat/offen-hover-oben.svg") 26 14 16 14; }
+.grouped-window-list-item-box.bottom:checked:hover { border-image: url("afloat/offen-hover-unten.svg") 16 14 26 14; }
+.grouped-window-list-item-box.top:checked:hover { border-image: url("afloat/offen-hover-oben.svg") 26 14 16 14; }
+.grouped-window-list-item-box.bottom:focus { border-image: url("afloat/aktiv-unten.svg") 16 14 26 14; }
+.grouped-window-list-item-box.top:focus { border-image: url("afloat/aktiv-oben.svg") 26 14 16 14; }
+.grouped-window-list-item-box.bottom:focus:hover { border-image: url("afloat/aktiv-unten.svg") 16 14 26 14; }
+.grouped-window-list-item-box.top:focus:hover { border-image: url("afloat/aktiv-oben.svg") 26 14 16 14; }
+.grouped-window-list-item-demands-attention { background-gradient-direction: none; background-gradient-start: transparent; background-gradient-end: transparent; background-color: transparent; }
+.grouped-window-list-item-box.bottom.grouped-window-list-item-demands-attention { border-image: url("afloat/ruf-unten.svg") 16 14 26 14; }
+.grouped-window-list-item-box.top.grouped-window-list-item-demands-attention { border-image: url("afloat/ruf-oben.svg") 26 14 16 14; }

@@ -1,0 +1,27 @@
+/* von Afloat angelegt */
+:root, body {
+  --layout-background-0: @inhalt !important;
+  --layout-background-1: @bg2 !important;
+  --layout-background-2: @bg3 !important;
+  --layout-background-3: @bg3 !important;
+  --layout-background-4: @bg4 !important;
+  --layout-border-0: @bg3 !important;
+  --tree-pane-background: @inhalt !important;
+  --tree-card-background: @inhalt !important;
+  --sidebar-background-color: @bg2 !important;
+  --sidebar-background: @bg2 !important;
+  --spaces-bg-color: @bg !important;
+  --spaces-bg-image: none !important;
+  --tabs-toolbar-background-color: @bg !important;
+  --toolbar-bgcolor: @bg2 !important;
+  --toolbar-background-color: @bg2 !important;
+  --background-color-canvas: @bg !important;
+  --background-color-box: @bg2 !important;
+  --arrowpanel-background: @bg !important;
+  --selected-item-color: @voll !important;
+  --button-primary-background-color: @voll !important;
+  --button-primary-border-color: @voll !important;
+  --color-accent-primary: @linie !important;
+  --link-color: @linie !important;
+  --text-color-link: @linie !important;
+}

@@ -1,0 +1,5 @@
+
+/* ===== Afloat: rundere Fenster ===== */
+decoration, .titlebar, headerbar, window.csd > .titlebar { border-radius: 12px 12px 0 0; }
+.maximized decoration, .maximized .titlebar, .maximized headerbar, .tiled decoration, .tiled .titlebar, .tiled headerbar { border-radius: 0; }
+scrolledwindow undershoot.top, scrolledwindow undershoot.bottom, scrolledwindow undershoot.left, scrolledwindow undershoot.right { background-image: none; }

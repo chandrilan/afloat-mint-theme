@@ -1,0 +1,29 @@
+/* von Afloat angelegt */
+:root, :host(body), body {
+  --color-accent-primary: @linie !important;
+  --color-accent-primary-hover: color-mix(in srgb, @linie 88%, @fg) !important;
+  --color-accent-primary-active: color-mix(in srgb, @linie 76%, @fg) !important;
+  --color-accent-primary-selected: @linie !important;
+  --background-color-canvas: @bg !important;
+  --background-color-box: @bg2 !important;
+  --in-content-page-background: @bg !important;
+  --newtab-background-color: @bg !important;
+  --newtab-background-color-secondary: @bg2 !important;
+  --toolbar-bgcolor: @bg2 !important;
+  --toolbar-background-color: @bg2 !important;
+  --toolbar-field-background-color: @bg !important;
+  --toolbar-field-background-color-focus: @bg !important;
+  --toolbar-field-focus-background-color: @bg !important;
+  --urlbar-background: @bg !important;
+  --urlbar-background-color: @bg !important;
+  --tab-selected-bgcolor: @bg3 !important;
+  --tab-background-color-selected: @bg3 !important;
+  --tabpanel-background-color: @bg !important;
+  --arrowpanel-background: @bg !important;
+  --panel-background: @bg !important;
+  --popup-background-color: @bg !important;
+  --sidebar-background-color: @bg2 !important;
+}
+#navigator-toolbox, #nav-bar, #PersonalToolbar { background-color: @bg2 !important; }
+#TabsToolbar, #titlebar { background-color: @bg !important; }
+notification-message, .infobar { --info-bar-background-color: @bg2 !important; }
