@@ -56,7 +56,7 @@ Die Motive passen sich Modus und Farbe an und stehen auch in den Systemeinstellu
   - Leiste und Symbole entstehen aus den installierten von LibreOffice. Nach einem großen LibreOffice-Update `./install.sh` noch einmal ausführen.
   - Wer die Leiste selbst unter Extras > Anpassen verändert hat, behält seine eigene Fassung.
   - Als Flatpak installiertes LibreOffice behält seine eigene Registerleiste und seine Symbole.
-- **Nemo** bekommt eigene Ordnersymbole und mehr Luft. Die Menüzeile erscheint mit der Alt-Taste.
+- **Nemo** bekommt eigene Ordner- und Laufwerkssymbole und mehr Luft. Die Menüzeile erscheint mit der Alt-Taste.
 - **Terminal**: Velocitty und das GNOME-Terminal bekommen passende Farben für hell und dunkel.
 - **Mint-Programme** übernehmen den Look von selbst.
 - **Firefox und Thunderbird** bekommen eine Farbdatei in jedes Profil. Nach dem ersten Einschalten einmal neu starten. Kam ein Profil erst später dazu, `./install.sh` noch einmal ausführen.

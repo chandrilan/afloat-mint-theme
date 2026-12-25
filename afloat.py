@@ -17,7 +17,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import gi
 gi.require_version('Gio', '2.0')
-from gi.repository import Gio, GLib
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import GdkPixbuf, Gio, GLib
 sys.dont_write_bytecode = True
 from bilder import MOTIVE, hls, hx, unhx, zeichnen
 import bueroleiste, symbole
@@ -203,6 +204,9 @@ ZEICHEN = {
     'code': '<path d="M-5-6L-11 0-5 6M5-6L11 0 5 6"/>',
     'netz': '<circle r="9"/><path d="M-9 0H9M0-9C-5-4-5 4 0 9M0-9C5-4 5 4 0 9"/>',
     'uhr': '<circle r="9"/><path d="M0-5V0L4 3"/>',
+    'platte': '<circle r="11"/><circle r="3"/><path d="M4 4L9 9"/>',
+    'auswurf': '<path d="M-9 2L0-8 9 2ZM-9 9H9"/>',
+    'scheibe': '<circle r="11"/><circle r="3.500"/>',
     'stern': '<path d="M0-9L2.700-3 9-2.400 4.300 1.900 5.700 8.300 0 5-5.700 8.300-4.300 1.900-9-2.400-2.700-3Z"/>',
 }
 ORDNER = {'folder': '', 'folder-open': '', 'folder-drag-accept': '', 'user-home': 'haus', 'user-desktop': 'schirm',
@@ -213,14 +217,19 @@ ORDNER = {'folder': '', 'folder-open': '', 'folder-drag-accept': '', 'user-home'
               ('templates', 'vorlage'), ('remote', 'netz'), ('network', 'netz'), ('code', 'code'), ('development', 'code'),
               ('projects', 'code'), ('script', 'code'))}}
 
+LAUFWERKE = {**{f'drive-harddisk{n}': 'platte' for n in ('', '-system', '-root', '-usb', '-ieee1394')}, 'drive-multidisk': 'platte',
+             'drive-removable-media': 'auswurf', 'drive-removable-media-usb': 'auswurf', 'media-removable': 'auswurf',
+             'drive-optical': 'scheibe', 'media-optical': 'scheibe', 'media-cdrom': 'scheibe'}
+
 
 def ordner_symbole(look, ziel):
-    """Eigene Ordner im Stil des Dateien-Symbols, ab 28 Pixeln mit Zeichen darauf."""
-    form = look.fill((HERE / 'ordner.svg').read_text())
-    for groesse in ('gross', 'klein'):
-        (ziel / groesse / 'places').mkdir(parents=True)
-        for name, z in ORDNER.items():
-            (ziel / groesse / 'places' / f'{name}.svg').write_text(form.replace('ZEICHEN', ZEICHEN[z] if groesse == 'gross' else ''))
+    """Eigene Ordner und Laufwerke im Stil des Dateien-Symbols, ab 28 Pixeln mit Zeichen darauf."""
+    for art, vorlage, namen in (('places', 'ordner.svg', ORDNER), ('devices', 'laufwerk.svg', LAUFWERKE)):
+        form = look.fill((HERE / vorlage).read_text())
+        for groesse in ('gross', 'klein'):
+            (ziel / groesse / art).mkdir(parents=True)
+            for name, z in namen.items():
+                (ziel / groesse / art / f'{name}.svg').write_text(form.replace('ZEICHEN', ZEICHEN[z] if groesse == 'gross' else ''))
 
 
 def build_icons(look):
@@ -253,10 +262,11 @@ def build_icons(look):
         (ziel / f'scalable/apps/{name}.svg').write_text(datei)
     (ziel / '.afloat').write_text(base)
     text = f'[Icon Theme]\nName={look.name}\nInherits={base},Papirus,mint-y,hicolor\n'
-    text += 'Directories=' + ','.join(f'{s}x{s}/places' for s in dirs) + ',scalable/apps,gross/places,klein/places\n'
+    text += 'Directories=' + ','.join(f'{s}x{s}/places' for s in dirs) + ',scalable/apps,gross/places,klein/places,gross/devices,klein/devices\n'
     text += '\n[scalable/apps]\nContext=Applications\nSize=16\nMinSize=8\nMaxSize=512\nType=Scalable\n'
-    text += '\n[gross/places]\nContext=Places\nSize=64\nMinSize=28\nMaxSize=512\nType=Scalable\n'
-    text += '\n[klein/places]\nContext=Places\nSize=16\nMinSize=8\nMaxSize=27\nType=Scalable\n'
+    for art in ('places', 'devices'):
+        text += f'\n[gross/{art}]\nContext={art.capitalize()}\nSize=64\nMinSize=28\nMaxSize=512\nType=Scalable\n'
+        text += f'\n[klein/{art}]\nContext={art.capitalize()}\nSize=16\nMinSize=8\nMaxSize=27\nType=Scalable\n'
     for s in dirs:
         text += f'\n[{s}x{s}/places]\nContext=Places\nSize={s}\n'
         text += 'Type=Scalable\nMinSize=64\nMaxSize=512\n' if s == 64 else 'Type=Fixed\n'
@@ -690,6 +700,26 @@ def waehle_bild(look, wunsch, erstes_mal):
     return bild
 
 
+def schreibtisch(look, bild):
+    """Namen auf dem Schreibtisch: dunkel auf hellen Bildern, weiß auf dunklen, jeweils mit weichem Gegenschein."""
+    try:
+        p = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(bild), 48, 48, False)
+        d, n, zeile = p.get_pixels(), p.get_n_channels(), p.get_rowstride()
+        summe = sum(.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2] for y in range(p.get_height())
+                    for i in range(y * zeile, y * zeile + p.get_width() * n, n))
+        hell = summe / (p.get_height() * p.get_width() * 255) > .6
+    except GLib.Error:
+        hell = look.hell
+    text, schein = (look.css['@fg'] if look.hell else '#1b1f2a', '255,255,255') if hell else ('#ffffff', '0,0,0')
+    css = (f'\n.nemo-desktop.nemo-canvas-item {{ color: {text}; '
+           f'text-shadow: 0 0 2px rgba({schein},0.7), 0 1px 3px rgba({schein},0.6), 0 0 6px rgba({schein},0.45); }}\n'
+           '.nemo-desktop.nemo-canvas-item:selected { color: #ffffff; text-shadow: none; }\n')
+    for f in ('gtk.css', 'gtk-dark.css'):
+        datei = THEMES / look.name / 'gtk-3.0' / f
+        if datei.exists():
+            datei.write_text(datei.read_text() + css)
+
+
 # Ordnerliste der Bildauswahl in den Systemeinstellungen
 ORDNERLISTE = HOME / '.config/cinnamon/backgrounds/user-folders.lst'
 
@@ -944,6 +974,7 @@ def an(look, mode, wunsch):
     (DATA / 'menue').write_text(look.menue)
     bilder_zeichnen(look)
     bild = waehle_bild(look, wunsch, erstes_mal)
+    schreibtisch(look, bild or aktuelles_bild())
     write_gtk3()
     write_gtk4(look)
     write_mozilla(look)
@@ -1182,6 +1213,10 @@ def root_login_schreiben(home, name):
         remove_own(ziel)
         if quelle.exists():
             shutil.copytree(quelle, ziel / name, symlinks=True)
+    # nur in der Kopie für den Login, die Fenster der Benutzer bleiben davon unberührt
+    for f in ('gtk.css', 'gtk-dark.css'):
+        if (css := SYS[0] / name / 'gtk-3.0' / f).exists():
+            css.write_text(css.read_text() + (HERE / 'login.css').read_text())
     SYSBILD.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile((home / '.local/share/afloat/login-bild').read_text(), SYSBILD)
     SYSBILD.chmod(0o644)
