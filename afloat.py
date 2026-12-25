@@ -20,7 +20,7 @@ gi.require_version('Gio', '2.0')
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf, Gio, GLib
 sys.dont_write_bytecode = True
-from bilder import MOTIVE, hls, hx, unhx, zeichnen
+from bilder import MOTIVE, hls, hx, misch, unhx, zeichnen
 import bueroleiste, symbole
 
 NAME = 'Afloat'
@@ -127,10 +127,12 @@ def write_assets(folder, look):
     (folder / 'leiste.svg').write_text(svg.format(
         64, 62, f'<rect x=".5" y="8.500" width="63" height="45" rx="15.500" fill="{c["@bg"]}" {rand}/>'))
     # Kacheln dehnen sich mit dem Knopf, der Strich liegt als eigenes Bild darüber und sitzt so immer genau in der Mitte
-    for name, farbe in (('hover', c['@bg2']), ('aktiv', c['@bg3']), ('ruf', look.linie + '55'),
-                        ('fortschritt', look.linie + '44')):
+    # Deckend gemischt: Cinnamon lässt die gedehnten Bildteile leicht überlappen, durchsichtig gäbe das helle Streifen
+    getoent = lambda anteil: hx(misch(unhx(c['@bg']), unhx(look.linie), anteil))
+    for name, farbe in (('hover', c['@bg2']), ('aktiv', c['@bg3']), ('ruf', getoent(.4)), ('fortschritt', getoent(.32))):
+        hoch = 36 if name == 'fortschritt' else 42      # der Fortschritt liegt obenauf und lässt den Strich frei
         (folder / f'{name}.svg').write_text(svg.format(
-            40, 62, f'<rect y="10" width="40" height="42" rx="10" fill="{farbe}"/>'))
+            40, 62, f'<rect y="10" width="40" height="{hoch}" rx="10" fill="{farbe}"/>'))
     for name, w in (('offen', 10), ('vorn', 22)):
         (folder / f'strich-{name}.svg').write_text(svg.format(
             30, 62, f'<rect x="{15 - w / 2:g}" y="48" width="{w}" height="3" rx="1.500" fill="{look.linie}"/>'))
@@ -1356,6 +1358,7 @@ if __name__ == '__main__':
     p.add_argument('--libreoffice', choices=['ruhig', 'voll'], help='aufgeräumte oder volle Ansicht in LibreOffice')
     p.add_argument('--effekte', choices=['an', 'aus'], help='Fenster-Animationen und runde Ecken unten, lädt zwei Erweiterungen')
     p.add_argument('--fragen', action='store_true', help='alle Optionen der Reihe nach abfragen')
+    p.add_argument('--wie-bisher', action='store_true', help='Modus und Farbe vom jetzigen Stand übernehmen (für update.sh)')
     p.add_argument('--weiter', help=argparse.SUPPRESS)
     p.add_argument('--home', help=argparse.SUPPRESS)
     p.add_argument('--theme', help=argparse.SUPPRESS)
@@ -1370,6 +1373,12 @@ if __name__ == '__main__':
         sys.exit()
     if root:
         sys.exit('Bitte ohne sudo starten.')
+    if a.wie_bisher and a.was == 'an':
+        if not BACKUP.exists():
+            sys.exit('Afloat ist noch nicht eingerichtet. Bitte zuerst ./install.sh ausführen.')
+        # Alles andere bleibt ohne Angabe ohnehin, wie es ist
+        vor = stand()
+        a.modus, a.farbe = vor['modus'], vor['farbe']
     if a.fragen and a.was == 'an':
         if not settings('org.cinnamon'):
             sys.exit('Das hier ist kein Cinnamon-Desktop. Nichts geändert.')

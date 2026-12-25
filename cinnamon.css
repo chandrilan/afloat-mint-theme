@@ -11,6 +11,7 @@
 .applet-box:hover, .applet-box:checked { background-color: @bg3; color: @fg; }
 .applet-box, .applet-label, .applet-icon, .applet-label:hover, .applet-label:checked, .applet-icon:hover, .applet-icon:checked, .applet-box:hover .applet-label, .applet-box:checked .applet-label, .applet-box:hover > .applet-icon, .applet-box:checked > .applet-icon { color: @fg; }
 .grouped-window-list-item-box, .grouped-window-list-item-box:hover, .grouped-window-list-item-box:focus { color: @fg; }
+#Tooltip { border-radius: 10px; }
 .grouped-window-list-thumbnail-menu { border-radius: 14px; border: 1px solid @rand; padding: 6px; }
 .grouped-window-list-thumbnail-menu .item-box { border-radius: 10px; }
 .menu, .menu-top, .menu-bottom, .menu-left, .menu-right { border-radius: 16px; background-color: @bg; border: 1px solid @rand; box-shadow: 0 6px 20px rgba(0,0,0,0.4); }

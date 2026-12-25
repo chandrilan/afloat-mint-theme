@@ -89,6 +89,14 @@ Zurück geht es mit `./uninstall.sh --fuer anna`.
 
 Das lädt zwei Erweiterungen von [cinnamon-spices.linuxmint.com](https://cinnamon-spices.linuxmint.com/extensions), der offiziellen Seite von Mint, und stellt sie passend ein: **Burn My Windows** (Fenster gleiten beim Minimieren in die Leiste und schweben beim Öffnen ein) und **Rounded Corners** (runde Fensterecken auch unten). Schon installierte werden nur eingestellt. Ohne diese Option lädt Afloat keine Erweiterungen.
 
+## Aktualisieren
+
+```bash
+./update.sh
+```
+
+Holt die neueste Fassung und richtet sie mit den bisherigen Einstellungen neu ein, ohne Fragen. War der Login-Bildschirm angepasst, wird er mit erneuert und fragt dafür nach dem Passwort.
+
 ## Ausschalten
 
 ```bash
