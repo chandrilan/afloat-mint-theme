@@ -481,6 +481,8 @@ def lo_schreiben(ort, aenderungen):
 def write_libreoffice(look):
     orte = [o for o in LO_ORTE if o.exists()]
     if not orte:
+        if shutil.which('libreoffice'):
+            HINWEISE.append('LibreOffice wurde noch nie gestartet und deshalb ausgelassen. Einmal öffnen, schließen und noch einmal ausführen.')
         return
     wahlweise('LibreOffice-Symbole', lo_symbole_zeichnen, look)
     if laeuft('soffice.bin'):
