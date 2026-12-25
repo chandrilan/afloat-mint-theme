@@ -113,7 +113,7 @@ Einfach noch einmal `./install.sh` ausführen, mit denselben Optionen für Modus
 
 ## Gut zu wissen
 
-- Getestet mit Mint 27 (Cinnamon 6.8.7) in einer X11-Testumgebung. Wayland ist noch nicht getestet.
+- Getestet mit Mint 27 (Cinnamon 6.8.7) in einer Testumgebung unter X11. Wayland wurde nur kurz in einer verschachtelten Sitzung geprüft (Leiste, Menü, Dateimanager), nicht am echten Rechner.
 - Flatpak-Apps übernehmen die Farben möglicherweise nicht.
 - Vorhandene `~/.config/gtk-3.0/gtk.css` und `gtk-4.0/gtk.css` sowie eigene `userChrome.css` und `userContent.css` bleiben unangetastet.
 
