@@ -60,6 +60,3 @@
 .menu-application-button-selected, .menu-category-button-selected, .menu-category-button:hover, .appmenu-application-button-selected, .appmenu-category-button-selected, .appmenu-sidebar-button:hover, .appmenu-system-button:hover, .popup-menu-item:active { transition-duration: 160; }
 .dialog, .modal-dialog, .prompt-dialog, .run-dialog { border-radius: 20px; background-color: @bg; border: 1px solid @rand; box-shadow: 0 10px 34px rgba(0,0,0,0.45); }
 .dialog-button, .modal-dialog-button { border-radius: 12px; transition-duration: 150; }
-.run-dialog { padding: 18px 20px 12px 20px; }
-.run-dialog-label { padding-bottom: 8px; }
-.run-dialog-description { padding-top: 8px; }
