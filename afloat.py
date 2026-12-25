@@ -460,18 +460,39 @@ def lo_item(pfad, name, wert):
     return f'<item oor:path="{pfad}"><prop oor:name="{name}" oor:op="fuse"><value>{wert}</value></prop></item>\n'
 
 
-def lo_leiste(app):
+# Ob die Seitenleiste offen ist, steht in den Daten ihres Fensters: V = sichtbar, H = versteckt
+LO_DATEN = 'V2,H,0,AL:(5,16,0/0/49/450,49;450)'
+
+
+def lo_leiste(app, daten=True):
+    innen = '<prop oor:name="Visible" oor:op="fuse"><value>false</value></prop>'
+    if daten:
+        innen += ('<node oor:name="UserData"><prop oor:name="Data" oor:op="fuse" oor:type="xs:string">'
+                  f'<value>{LO_DATEN}</value></prop></node>')
     return (f'<item oor:path="/org.openoffice.Office.Views/Windows"><node oor:name="{app}/10336" oor:op="fuse">'
-            '<prop oor:name="Visible" oor:op="fuse"><value>false</value></prop></node></item>\n')
+            f'{innen}</node></item>\n')
+
+
+def lo_leiste_zu(text, apps):
+    """Seitenleiste ganz ausblenden. Hat LibreOffice schon Daten dazu, wird nur das Kennzeichen umgestellt."""
+    neu = ''
+    for app in apps:
+        zeilen = text.splitlines(True)
+        da = [n for n, z in enumerate(zeilen) if f"['{app}/10336']/UserData" in z and '"Data"' in z]
+        for n in da:
+            zeilen[n] = zeilen[n].replace('<value>V2,V,', '<value>V2,H,')
+        text = ''.join(zeilen)
+        neu += lo_leiste(app, not da)
+    return text.replace('</oor:items>', neu + '</oor:items>')
 
 
 def lo_leiste_weg(text):
     """Seitenleiste wieder einblenden, egal ob LibreOffice den Eintrag inzwischen umgeschrieben hat."""
     for app in LO_LEISTEN:
-        text = text.replace(lo_leiste(app), '')
+        text = text.replace(lo_leiste(app), '').replace(lo_leiste(app, False), '')
     zeilen = text.splitlines(True)
     return ''.join(re.sub(r'<prop oor:name="Visible"[^>]*><value>false</value></prop>', '', z)
-                   if '/10336' in z else z for z in zeilen)
+                   .replace('<value>V2,H,', '<value>V2,V,') if '/10336' in z else z for z in zeilen)
 
 
 def lo_suche(text, pfad, name):
@@ -535,7 +556,7 @@ def write_libreoffice(look):
                 apps = [x for x in LO_LEISTEN if not re.search(x + r"/10336.*?Visible\"[^>]*><value>false", text)]
                 alt['leiste'] = apps
                 merker.write_text(json.dumps(alle))
-                text = text.replace('</oor:items>', ''.join(map(lo_leiste, apps)) + '</oor:items>')
+                text = lo_leiste_zu(text, apps)
             f.write_text(text)
         # Die beschriftete Registerleiste gehört zur ruhigen Ansicht und wird jedes Mal frisch erzeugt
         if alt['ansicht'] == 'ruhig' and ort == LO_ORTE[0]:
