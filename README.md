@@ -48,7 +48,10 @@ Die Motive passen sich Modus und Farbe an und stehen auch in den Systemeinstellu
 
 ## Programme
 
-- **LibreOffice** bekommt farbige Symbole, die hell und dunkel von selbst folgen, und eine aufgeräumte Ansicht: größere Symbole, keine Seitenleiste, keine Eckmarken auf der Seite. Dafür muss es beim Einrichten geschlossen sein. Das Lineal lässt sich mit Strg+Umschalt+R ausblenden.
+- **LibreOffice** bekommt eine ruhige Ansicht: Symbole in Grau mit einer Akzentfarbe, eine Registerleiste mit beschrifteten Gruppen, keine Seitenleiste, keine Eckmarken auf der Seite. Zum Einrichten muss es geschlossen sein. Die Gruppen erscheinen, wenn unter Ansicht > Benutzeroberfläche „Registerkarten" gewählt ist. Das Lineal lässt sich mit Strg+Umschalt+R ausblenden.
+  - Leiste und Symbole entstehen aus den installierten von LibreOffice. Nach einem großen LibreOffice-Update `./install.sh` noch einmal ausführen.
+  - Wer die Leiste selbst unter Extras > Anpassen verändert hat, behält seine eigene Fassung.
+  - Als Flatpak installiertes LibreOffice behält seine eigene Registerleiste und seine Symbole.
 - **Nemo** bekommt eigene Ordnersymbole und mehr Luft. Die Menüzeile erscheint mit der Alt-Taste.
 - **Terminal**: Velocitty und das GNOME-Terminal bekommen passende Farben für hell und dunkel.
 - **Mint-Programme** übernehmen den Look von selbst.
@@ -105,3 +108,5 @@ Einfach noch einmal `./install.sh` ausführen, mit denselben Optionen für Modus
 ## Lizenz
 
 [GPL-3.0-or-later](LICENSE). Das Theme wird auf deinem Rechner aus Mint-Y erzeugt, die Icons stammen aus Papirus. Beide sind nicht Teil dieses Repos.
+
+Die LibreOffice-Symbole werden bei der Einrichtung aus dem Satz Colibre von LibreOffice abgeleitet.

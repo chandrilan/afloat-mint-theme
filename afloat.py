@@ -20,6 +20,7 @@ gi.require_version('Gio', '2.0')
 from gi.repository import Gio, GLib
 sys.dont_write_bytecode = True
 from bilder import MOTIVE, hls, hx, unhx, zeichnen
+import bueroleiste, symbole
 
 NAME = 'Afloat'
 HERE = Path(__file__).resolve().parent
@@ -129,8 +130,9 @@ def write_assets(folder, look):
                                    ('offen-hover', c['@bg2'], 5, c['@fg']), ('aktiv', c['@bg3'], 16, look.linie),
                                    ('ruf', look.linie + '55', 16, look.linie)):
         (folder / f'{name}.svg').write_text(svg.format(
-            40, 62, f'<rect y="12" width="40" height="38" rx="10" fill="{kachel}"/>'
-                    f'<rect x="{20 - w / 2}" y="46" width="{w}" height="2.500" rx="1.250" fill="{farbe}"/>'))
+            40, 62, f'<rect y="10.500" width="40" height="41" rx="10" fill="{kachel}"/>'
+                    # unterhalb von 32 Pixel großen Symbolen, die ihre Fläche ganz füllen
+                    f'<rect x="{20 - w / 2}" y="48.500" width="{w}" height="2" rx="1" fill="{farbe}"/>'))
 
 
 def remove_own(folder, keep=None):
@@ -396,15 +398,35 @@ LO_LEER = ('<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http:/
 
 
 LO_WUNSCH = EFFEKTE = None
-# Das Symbolset "auto" folgt hell und dunkel von selbst (Colibre, farbig)
-LO_IMMER = {('/org.openoffice.Office.Common/Misc', 'SymbolStyle'): 'auto',
-            ('/org.openoffice.Office.Common/Appearance', 'ApplicationAppearance'): '0'}
+LO_SYMBOLE = DATA / 'libreoffice' / 'images_afloat_svg.zip'      # gleicher Name für hell und dunkel, nur der Inhalt wechselt
+LO_STIL = ('/org.openoffice.Office.Common/Misc', 'SymbolStyle')
+LO_PFAD = ("/org.openoffice.Office.Paths/Paths/org.openoffice.Office.Paths:NamedPath['Iconset']", 'UserPaths')
+
+
+def lo_symbole(look, ort):
+    """Eigener Symbolsatz. Ohne Vorlage "auto", das folgt hell und dunkel von selbst."""
+    werte = {('/org.openoffice.Office.Common/Appearance', 'ApplicationAppearance'): '0', LO_STIL: 'auto'}
+    if ort == LO_ORTE[0] and symbole.quelle(look).exists():
+        werte[LO_STIL] = 'afloat_svg'
+        werte[LO_PFAD] = f'<it>{LO_SYMBOLE.parent.as_uri()}</it>'
+    return werte
+
+
+def lo_symbole_zeichnen(look):
+    if not symbole.quelle(look).exists() or not LO_ORTE[0].exists():
+        return
+    print('LibreOffice-Symbole werden eingefärbt ...')
+    symbole.erzeugen(look, LO_SYMBOLE)
+    for cache in LO_ORTE[0].parent.glob('cache/afloat*'):      # sonst zeigt LibreOffice die alten Farben
+        shutil.rmtree(cache)
+
+
 LO_LEISTEN = ('swriter', 'scalc', 'simpress', 'sdraw')
 
 
 def lo_ruhig():
     """Aufgeräumte Ansicht: größere Symbole, keine Eckmarken auf der Seite. Die Seitenleiste folgt in lo_leiste."""
-    return {('/org.openoffice.Office.Common/Misc', 'NotebookbarIconSize'): '3',
+    return {('/org.openoffice.Office.Common/Misc', 'NotebookbarIconSize'): '2',
             ('/org.openoffice.Office.Writer/Content/Display', 'TextBoundaries'): 'false',
             ('/org.openoffice.Office.Writer/Content/Display', 'ShowBoundaries'): 'false'}
 
@@ -448,6 +470,7 @@ def write_libreoffice(look):
     orte = [o for o in LO_ORTE if o.exists()]
     if not orte:
         return
+    lo_symbole_zeichnen(look)
     if laeuft('soffice.bin'):
         HINWEISE.append('LibreOffice ist geöffnet und wurde deshalb ausgelassen. Bitte schließen und noch einmal ausführen.')
         return
@@ -460,7 +483,8 @@ def write_libreoffice(look):
         bekannt = {(p, n): z for p, n, z in alt['werte']}
         erst = 'ansicht' not in alt      # die Ansicht nur beim ersten Mal oder auf Wunsch
         ansicht = LO_WUNSCH or ('ruhig' if erst else None)
-        werte = dict(LO_IMMER)
+        immer = lo_symbole(look, ort)
+        werte = dict(immer)
         if ansicht == 'ruhig':
             werte.update(lo_ruhig())
         for k in werte:
@@ -471,7 +495,7 @@ def write_libreoffice(look):
         merker.write_text(json.dumps(alle))
         neu = {k: lo_item(*k, v) for k, v in werte.items()}
         if ansicht == 'voll':
-            neu.update({(p, n): z for p, n, z in alt['werte'] if (p, n) not in LO_IMMER})
+            neu.update({(p, n): z for p, n, z in alt['werte'] if (p, n) not in immer})
         lo_schreiben(ort, neu)
         if ansicht:
             text = lo_leiste_weg(f.read_text()) if ansicht == 'voll' or 'leiste' in alt else f.read_text()
@@ -481,6 +505,11 @@ def write_libreoffice(look):
                 merker.write_text(json.dumps(alle))
                 text = text.replace('</oor:items>', ''.join(map(lo_leiste, apps)) + '</oor:items>')
             f.write_text(text)
+        # Die beschriftete Registerleiste gehört zur ruhigen Ansicht und wird jedes Mal frisch erzeugt
+        if alt['ansicht'] == 'ruhig' and ort == LO_ORTE[0]:
+            bueroleiste.anlegen(ort, os.environ.get('LANG', '').startswith('de'))
+        else:
+            bueroleiste.entfernen(ort)
 
 
 def remove_libreoffice():
@@ -495,6 +524,7 @@ def remove_libreoffice():
         if ort.exists():
             lo_schreiben(ort, {(p, n): z for p, n, z in alt['werte']})
             f = ort / 'registrymodifications.xcu'
+            bueroleiste.entfernen(ort)
             if alt.get('ansicht') == 'ruhig':
                 f.write_text(lo_leiste_weg(f.read_text()))
             if alt['neu'] and f.read_text() == LO_LEER:

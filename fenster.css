@@ -3,14 +3,17 @@
 decoration, .titlebar, headerbar, window.csd > .titlebar { border-radius: 12px 12px 0 0; }
 .maximized decoration, .maximized .titlebar, .maximized headerbar, .tiled decoration, .tiled .titlebar, .tiled headerbar { border-radius: 0; }
 scrolledwindow undershoot.top, scrolledwindow undershoot.bottom, scrolledwindow undershoot.left, scrolledwindow undershoot.right { background-image: none; }
-notebook > header > tabs > tab:checked { box-shadow: inset 0 -3px @linie; }
-button.flat:checked, toolbutton > button:checked, toolbar button:checked { border-color: transparent; }
+notebook > header > tabs > tab { border-color: transparent; }
+notebook > header > tabs > tab:checked { box-shadow: inset 0 -3px @linie; color: @linie; background-color: transparent; border-color: transparent; }
+button.flat:checked { border-color: transparent; }
+toolbutton > button:checked, toolbar button:checked { border: 1px solid @linie; background-color: @bg4; border-radius: 7px; }
+.nemo-window toolbar button:checked, .nemo-window .toolbar button:checked { border-color: transparent; }
 
 /* ===== Nemo ===== */
 .nemo-window .places-treeview { -GtkTreeView-vertical-separator: 14; -GtkTreeView-horizontal-separator: 8; }
 .nemo-window .sidebar, .nemo-window .sidebar .view, .nemo-window .sidebar row { background-color: @bg2; }
-.nemo-window .sidebar .view:selected, .nemo-window .sidebar .view.cell:selected { background-color: @bg4; color: @fg; border-radius: 9px; }
-.nemo-window .places-treeview .view.cell:hover { background-color: @bg3; border-radius: 9px; }
+.nemo-window .sidebar .view:selected, .nemo-window .sidebar .view.cell:selected { background-color: @bg4; color: @linie; border-radius: 0; }
+.nemo-window .places-treeview .view.cell:hover { background-color: @bg3; border-radius: 0; }
 .nemo-window grid > paned > separator { background-image: none; background-color: @bg2; min-width: 1px; }
 .nemo-window .nemo-window-pane .view:not(:selected) { background-color: @inhalt; }
 .nemo-window toolbar, .nemo-window .toolbar, .nemo-window .primary-toolbar { padding: 7px 8px; background-color: @bg2; background-image: none; border: none; box-shadow: none; }
@@ -19,3 +22,11 @@ button.flat:checked, toolbutton > button:checked, toolbar button:checked { borde
 .nemo-window .path-bar button:hover { background-color: @bg3; }
 .nemo-window .path-bar button:checked { background-color: @bg4; font-weight: 600; }
 .nemo-window statusbar, .nemo-window .statusbar { border: none; background-color: transparent; }
+.nemo-window .nemo-window-pane widget.entry { background-color: @bg4; color: @fg; border: none; border-radius: 6px; box-shadow: none; }
+.nemo-window .nemo-window-pane widget.entry selection { background-color: @voll; color: #ffffff; }
+
+/* ===== Umschalter in Fenstern (z. B. Eigenschaften) ===== */
+stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button, headerbar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button, .titlebar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button { border: none; border-radius: 9px; margin: 0 2px; padding: 4px 14px; background-image: none; background-color: transparent; box-shadow: none; }
+stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:hover, headerbar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:hover, .titlebar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:hover { background-color: @bg3; }
+stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked, headerbar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked, .titlebar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked, stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked:hover, headerbar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked:hover, .titlebar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked:hover, stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked:backdrop, headerbar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked:backdrop, .titlebar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked:backdrop { background-color: @voll; background-image: none; color: #ffffff; }
+stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked label, headerbar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked label, .titlebar stackswitcher.stack-switcher.linked.linked:not(.vertical):not(.path-bar) > button:checked label { color: #ffffff; font-weight: 600; }
