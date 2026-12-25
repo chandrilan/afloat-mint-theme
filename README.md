@@ -2,7 +2,7 @@
 
 # Afloat
 
-Ein ruhiger, moderner Look für Linux Mint mit Cinnamon: schwebende Leiste, runde Ecken, hell oder dunkel, sechs Farben. Ganz ohne Erweiterungen.
+Ein ruhiger, moderner Look für Linux Mint mit Cinnamon: schwebende Leiste, runde Ecken, hell oder dunkel, sechs Farben. Erweiterungen sind nicht nötig.
 
 *A calm, modern look for Linux Mint (Cinnamon): floating panel, rounded corners, light and dark, six accent colours. No extensions.*
 
@@ -43,7 +43,9 @@ Die Motive passen sich Modus und Farbe an. Ein selbst gewähltes Hintergrundbild
 
 ## Programme
 
-- **LibreOffice** (auch mit Registerkarten) und die Mint-Programme übernehmen den Look von selbst.
+- **LibreOffice** bekommt klare, einfarbige Symbole, die in hell und dunkel gut lesbar sind. Dafür muss es beim Einrichten geschlossen sein.
+- **Terminal**: Velocitty und das GNOME-Terminal bekommen passende Farben für hell und dunkel.
+- **Mint-Programme** übernehmen den Look von selbst.
 - **Firefox und Thunderbird** bekommen eine Farbdatei in jedes Profil. Nach dem ersten Einschalten einmal neu starten. Kam ein Profil erst später dazu, `./install.sh` noch einmal ausführen.
 - **Sperrbildschirm:** Schrift und Hintergrund passen automatisch.
 - **Login-Bildschirm:** eigener Schritt, weil er Administratorrechte braucht:
@@ -55,6 +57,12 @@ python3 afloat.py login
 ```bash
 python3 afloat.py login-aus
 ```
+
+Jeder Benutzer sieht im Login sein eigenes Hintergrundbild. Dafür richtet einer den Login ein, danach führt jeder andere Benutzer einmal `./install.sh` aus. Hell oder dunkel und die Farbe des Anmeldefelds gelten für alle gemeinsam.
+
+## Runde Ecken unten
+
+Ein Theme kann nur die oberen Fensterecken zuverlässig runden. Für die unteren gibt es die Erweiterung **Rounded Corners** (Systemeinstellungen, Erweiterungen). Ist sie installiert, stimmt Afloat sie beim ersten Einschalten auf den Look ab. Wurde sie erst später installiert, `./install.sh` noch einmal ausführen.
 
 ## Ausschalten
 

@@ -12,7 +12,7 @@
 Das Theme wird aus dem installierten Mint-Y-Dark erzeugt. Nach einem
 Mint-Upgrade einfach "an" noch einmal ausführen.
 """
-import argparse, colorsys, configparser, json, os, random, re, shutil, subprocess, sys
+import argparse, colorsys, configparser, json, os, pwd, random, re, shutil, subprocess, sys
 from pathlib import Path
 import gi
 gi.require_version('Gio', '2.0')
@@ -25,9 +25,14 @@ THEMES = HOME / '.themes'
 GTK3 = HOME / '.config/gtk-3.0/gtk.css'
 GTK4 = HOME / '.config/gtk-4.0/gtk.css'
 MARKE = '/* von Afloat angelegt */'
-PREF = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true); // Afloat\n'
+ZEILE = '// Afloat'
+PREFS = {'firefox.css': {'toolkit.legacyUserProfileCustomizations.stylesheets': 'true',
+                         'browser.tabs.inTitlebar': '1'},      # Tabs in der Titelzeile
+         'thunderbird.css': {'toolkit.legacyUserProfileCustomizations.stylesheets': 'true'}}
 DATA = HOME / '.local/share/afloat'
 BACKUP = DATA / 'backup.json'
+LOGINBILDER = Path('/usr/share/backgrounds/afloat')      # je Benutzer ein Ordner, für den Login lesbar
+EIGENES = 'eigenes-'
 PACKAGES = ['papirus-icon-theme', 'fonts-inter', 'fonts-jetbrains-mono']
 ZEIGER = 'Bibata-Modern-Classic'      # gehört bei Mint zu mint-cursor-themes
 
@@ -69,7 +74,8 @@ class Look:
         sat = self.s * (1.3 if self.hell else 1)
         self.css = {'@bg4': hx(hls(self.h, t[3], sat)), '@bg3': hx(hls(self.h, t[2], sat)),
                     '@bg2': hx(hls(self.h, t[1], sat)), '@bg': hx(hls(self.h, t[0], sat)),
-                    '@fg': hx(hls(self.h, .18 if self.hell else .92, .2)), '@linie': self.linie, '@voll': self.voll,
+                    '@fg': hx(hls(self.h, .18 if self.hell else .92, .2)), '@linie': self.linie, '@voll': self.voll, '@tief': hx(hls(self.ah * 360, self.al * .68, self.as_)),
+                    '@glanz': hx(hls(self.ah * 360, self.al + .17, min(1, self.as_ + .15))),
                     '@inhalt': '#ffffff' if self.hell else hx(hls(self.h, t[0], sat)),
                     '@rand': 'rgba(0,0,0,0.10)' if self.hell else 'rgba(255,255,255,0.08)'}
 
@@ -123,17 +129,16 @@ def write_assets(folder, look):
     rand = 'stroke="#000" stroke-opacity=".12"' if look.hell else 'stroke="#fff" stroke-opacity=".1"'
     folder.mkdir()
     svg = '<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}">{}</svg>'
-    for name, y in (('unten', .5), ('oben', 10.5)):
-        (folder / f'leiste-{name}.svg').write_text(svg.format(
-            64, 62, f'<rect x=".5" y="{y}" width="63" height="51" rx="15.500" fill="{c["@bg"]}" {rand}/>'))
+    # Leiste: 62 hoch, davon je 8 oben und unten durchsichtig
+    (folder / 'leiste.svg').write_text(svg.format(
+        64, 62, f'<rect x=".5" y="8.500" width="63" height="45" rx="15.500" fill="{c["@bg"]}" {rand}/>'))
     leer = 'none'
     for name, kachel, w, farbe in (('hover', c['@bg2'], 0, leer), ('offen', leer, 5, c['@fg']),
                                    ('offen-hover', c['@bg2'], 5, c['@fg']), ('aktiv', c['@bg3'], 16, look.linie),
                                    ('ruf', look.linie + '55', 16, look.linie)):
-        for ort, y in (('unten', 0), ('oben', 10)):
-            (folder / f'{name}-{ort}.svg').write_text(svg.format(
-                40, 62, f'<rect y="{y + 5}" width="40" height="42" rx="10" fill="{kachel}"/>'
-                        f'<rect x="{20 - w / 2}" y="{y + 43}" width="{w}" height="3" rx="1.500" fill="{farbe}"/>'))
+        (folder / f'{name}.svg').write_text(svg.format(
+            40, 62, f'<rect y="12" width="40" height="38" rx="10" fill="{kachel}"/>'
+                    f'<rect x="{20 - w / 2}" y="46" width="{w}" height="2.500" rx="1.250" fill="{farbe}"/>'))
 
 
 def remove_own(folder, keep=None):
@@ -174,7 +179,7 @@ def build_theme(look):
     for f in ('gtk.css', 'gtk-dark.css'):
         if (tmp / 'gtk-3.0' / f).exists():
             with open(tmp / 'gtk-3.0' / f, 'a') as out:
-                out.write((HERE / 'fenster.css').read_text())
+                out.write(look.fill((HERE / 'fenster.css').read_text()))
     for f in [*tmp.glob('gtk-*/gtk*.css'), *tmp.glob('libad*/*.css')]:
         text = re.sub(r'(radius:\s*)[3-6]px', r'\g<1>8px', f.read_text())
         # gedrückte Knöpfe im Akzentton statt in Grau
@@ -212,6 +217,9 @@ def build_icons(look):
         return base
     (ziel / 'scalable/apps').mkdir(parents=True)
     shutil.copyfile(HERE / f'menue/{look.menue}.svg', ziel / f'scalable/apps/afloat-{look.menue}-symbolic.svg')
+    datei = look.fill((HERE / 'dateien.svg').read_text())
+    for name in ('system-file-manager', 'nemo', 'file-manager'):
+        (ziel / f'scalable/apps/{name}.svg').write_text(datei)
     (ziel / '.afloat').write_text(base)
     text = f'[Icon Theme]\nName={look.name}\nInherits={base},Papirus,mint-y,hicolor\n'
     text += 'Directories=' + ','.join(f'{s}x{s}/places' for s in dirs) + ',scalable/apps\n'
@@ -229,6 +237,31 @@ def write_gtk3():
         return
     GTK3.parent.mkdir(parents=True, exist_ok=True)
     GTK3.write_text(MARKE + '\nvte-terminal, terminal-window vte-terminal { padding: 12px 14px; }\n')
+
+
+TERMINAL = {
+    'dunkel': ['#2b3448', '#f28b95', '#9ad8a9', '#f0cb8d', '#8fb0ff', '#c9a7f5', '#8ad3e0', '#cfd6e4',
+               '#55617c', '#ffa3ac', '#b2e8bf', '#ffdda6', '#adc5ff', '#dabffc', '#a7e5ef', '#f2f5fb'],
+    # Die beiden "Weiß" sind im hellen Modus dunkel, sonst wäre solcher Text unsichtbar
+    'hell': ['#2b3140', '#b3372f', '#2f7d4f', '#8a6100', '#3458c0', '#7a48b8', '#1b7484', '#454c5e',
+             '#6b7384', '#c9483f', '#2f8552', '#8f660c', '#4d70d8', '#8d5ccb', '#207d8d', '#737b8d'],
+}
+VELOCITTY = HOME / '.local/share/velocitty/palettes' / f'{NAME}.palette'
+
+
+def write_velocitty(look):
+    """Eine Palette mit heller und dunkler Fassung."""
+    text = f'[Palette]\nName={NAME}\n'
+    for titel, modus in (('Light', 'hell'), ('Dark', 'dunkel')):
+        css, pal = Look(modus, look.farbe).css, TERMINAL[modus]
+        werte = {'Foreground': css['@fg'], 'Background': css['@bg'], 'Titlebar': css['@bg2'],
+                 **{f'Color{n}': c for n, c in enumerate(pal, 1)},
+                 'Admin': pal[1], 'Remote': pal[4], 'Blue': pal[4], 'Turquoise': pal[6], 'Teal': pal[14],
+                 'Green': pal[2], 'Red': pal[1], 'Purple': pal[5], 'Pink': '#f5a3cb', 'Orange': '#f2a97e',
+                 'Yellow': '#f0cb8d'}
+        text += f'\n[{titel}]\n' + ''.join(f'{k}={v}\n' for k, v in werte.items())
+    VELOCITTY.parent.mkdir(parents=True, exist_ok=True)
+    VELOCITTY.write_text(text)
 
 
 def write_gtk4(look):
@@ -278,8 +311,114 @@ def write_mozilla(look):
             f.write_text(css)
         js = ort / 'user.js'
         alt = js.read_text() if js.exists() else ''
-        if PREF not in alt:
-            js.write_text(alt + ('' if not alt or alt.endswith('\n') else '\n') + PREF)
+        prefs_vorher(ort, vorlage, alt)
+        rest = ''.join(z for z in alt.splitlines(True) if ZEILE not in z)
+        rest += '' if not rest or rest.endswith('\n') else '\n'
+        js.write_text(rest + ''.join(f'user_pref("{k}", {v}); {ZEILE}\n' for k, v in PREFS[vorlage].items()))
+
+
+def pref_zeile(text, key):
+    return next((z for z in text.splitlines(True) if z.startswith(f'user_pref("{key}",')), None)
+
+
+def prefs_vorher(ort, vorlage, userjs):
+    """Merkt sich beim ersten Mal, was in prefs.js stand, denn user.js schreibt sich dort fest."""
+    merker = DATA / 'mozilla.json'
+    alle = json.loads(merker.read_text()) if merker.exists() else {}
+    if str(ort) not in alle:
+        f = ort / 'prefs.js'
+        text = f.read_text() if f.exists() else ''
+        alle[str(ort)] = {k: None if any(k in z and ZEILE in z for z in userjs.splitlines()) else pref_zeile(text, k)
+                          for k in PREFS[vorlage]}
+        merker.write_text(json.dumps(alle))
+    return alle[str(ort)]
+
+
+def prefs_zurueck(ort):
+    merker = DATA / 'mozilla.json'
+    alt = json.loads(merker.read_text()).get(str(ort)) if merker.exists() else None
+    f = ort / 'prefs.js'
+    if not alt or not f.exists():
+        return
+    if os.path.lexists(ort / 'lock') and laeuft('firefox', 'firefox-bin', 'thunderbird', 'thunderbird-bin'):
+        print(f'Hinweis: {ort.name} ist gerade geöffnet, dort bleibt die Tab-Anordnung bestehen.')
+        return
+    text = f.read_text()
+    for k, zeile in alt.items():
+        jetzt = pref_zeile(text, k)
+        if jetzt:
+            text = text.replace(jetzt, zeile or '')
+    f.write_text(text)
+
+
+def laeuft(*namen):
+    return any(subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', n], capture_output=True).returncode == 0
+               for n in namen)
+
+
+# ---------- LibreOffice
+LO_ORTE = [HOME / '.config/libreoffice/4/user',
+           HOME / '.var/app/org.libreoffice.LibreOffice/config/libreoffice/4/user']
+LO_LEER = ('<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http://openoffice.org/2001/registry" '
+           'xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n</oor:items>\n')
+
+
+def lo_werte(look):
+    return {('/org.openoffice.Office.Common/Misc', 'SymbolStyle'): 'sifr' if look.hell else 'sifr_dark',
+            ('/org.openoffice.Office.Common/Appearance', 'ApplicationAppearance'): '0'}
+
+
+def lo_suche(text, pfad, name):
+    m = re.search(r'<item oor:path="%s"><prop oor:name="%s"[^>]*>.*?</prop></item>\n?' % (re.escape(pfad), name), text, re.S)
+    return m[0] if m else None
+
+
+def lo_schreiben(ort, aenderungen):
+    f = ort / 'registrymodifications.xcu'
+    text = f.read_text() if f.exists() else LO_LEER
+    for (pfad, name), item in aenderungen.items():
+        jetzt = lo_suche(text, pfad, name)
+        if jetzt:
+            text = text.replace(jetzt, item or '')
+        elif item:
+            text = text.replace('</oor:items>', item + '</oor:items>')
+    f.write_text(text)
+
+
+def write_libreoffice(look):
+    orte = [o for o in LO_ORTE if o.exists()]
+    if not orte:
+        return
+    if laeuft('soffice.bin'):
+        print('Hinweis: LibreOffice ist geöffnet. Bitte schließen und ./install.sh noch einmal ausführen.')
+        return
+    merker = DATA / 'libreoffice.json'
+    alle = json.loads(merker.read_text()) if merker.exists() else {}
+    werte = lo_werte(look)
+    for ort in orte:
+        f = ort / 'registrymodifications.xcu'
+        text = f.read_text() if f.exists() else ''
+        if str(ort) not in alle:
+            alle[str(ort)] = {'neu': not f.exists(), 'werte': [[*k, lo_suche(text, *k)] for k in werte]}
+            merker.write_text(json.dumps(alle))
+        lo_schreiben(ort, {k: f'<item oor:path="{k[0]}"><prop oor:name="{k[1]}" oor:op="fuse"><value>{v}</value></prop></item>\n'
+                           for k, v in werte.items()})
+
+
+def remove_libreoffice():
+    merker = DATA / 'libreoffice.json'
+    if not merker.exists():
+        return
+    if laeuft('soffice.bin'):
+        print('Hinweis: LibreOffice ist geöffnet, dort bleiben die Symbole von Afloat eingestellt.')
+        return
+    for ort, alt in json.loads(merker.read_text()).items():
+        ort = Path(ort)
+        if ort.exists():
+            lo_schreiben(ort, {(p, n): z for p, n, z in alt['werte']})
+            f = ort / 'registrymodifications.xcu'
+            if alt['neu'] and f.read_text() == LO_LEER:
+                f.unlink()
 
 
 def remove_mozilla():
@@ -289,9 +428,10 @@ def remove_mozilla():
             if f.exists() and MARKE in f.read_text():
                 f.unlink()
         js = ort / 'user.js'
-        if js.exists() and PREF in js.read_text():
-            rest = js.read_text().replace(PREF, '')
+        if js.exists() and ZEILE in js.read_text():
+            rest = ''.join(z for z in js.read_text().splitlines(True) if ZEILE not in z)
             js.write_text(rest) if rest else js.unlink()
+        prefs_zurueck(ort)
 
 
 MOTIVE = ('huegel', 'berge', 'verlauf', 'bogen')
@@ -447,7 +587,8 @@ def waehle_bild(look, wunsch, erstes_mal):
     s = settings('org.cinnamon.desktop.background')
     jetzt = Gio.File.new_for_uri(s.get_string('picture-uri')).get_path() or ''
     if not wunsch:
-        eigenes = not erstes_mal and Path(jetzt).parent != DATA
+        p = Path(jetzt)
+        eigenes = not erstes_mal and (p.parent not in (DATA, mein_loginordner()) or p.name.startswith(EIGENES))
         wunsch = 'behalten' if eigenes else merker.read_text() if merker.exists() else 'huegel'
     if wunsch == 'behalten':
         bild, aktiv = None, Path(jetzt)
@@ -456,8 +597,70 @@ def waehle_bild(look, wunsch, erstes_mal):
         merker.write_text(wunsch)
     else:
         bild = aktiv = Path(wunsch).expanduser().resolve()
+    if aktiv.parent == mein_loginordner() and not aktiv.is_file():
+        bild = aktiv = build_wallpaper(look, 'huegel')
     (DATA / 'login-bild').write_text(str(aktiv))
-    return bild, aktiv
+    lesbar = login_kopie(aktiv)
+    return (lesbar, aktiv) if lesbar else (bild, aktiv)
+
+
+def mein_loginordner():
+    return LOGINBILDER / pwd.getpwuid(os.getuid()).pw_name
+
+
+def login_kopie(bild):
+    """Der Login darf nicht in den Benutzerordner schauen. Ist er eingerichtet, liegt das Bild deshalb dort als Kopie."""
+    ordner = mein_loginordner()
+    if not os.access(ordner, os.W_OK) or not bild.is_file() or bild.is_relative_to('/usr/share'):
+        return None
+    ziel = ordner / (bild.name if bild.parent == DATA else EIGENES + bild.name)
+    for f in ordner.iterdir():
+        if f != ziel:
+            f.unlink()
+    shutil.copyfile(bild, ziel)
+    ziel.chmod(0o644)
+    return ziel
+
+
+def bild_setzen(b, bild):
+    put(b, 'org.cinnamon.desktop.background', 'picture-uri', q(bild.as_uri()))
+    put(b, 'org.cinnamon.desktop.background', 'picture-options', q('zoom'))
+    # Ab Cinnamon 6.8 zählt diese Liste (ein Eintrag je Bildschirm)
+    put(b, 'org.cinnamon.desktop.background', 'picture-uri-list',
+        "[{'picture-uri': <%s>, 'picture-options': <'zoom'>, 'color-shading-type': <'solid'>, "
+        "'primary-color': <'#000000'>, 'secondary-color': <'#000000'>}]" % q(bild.as_uri()))
+
+
+ECKEN = HOME / '.config/cinnamon/spices/RoundedCorners@klangman/RoundedCorners@klangman.json'
+ECKEN_WERTE = {'auto-include': True, 'corner-radius': 12, 'corners-top': True, 'corners-bottom': True,
+               'disable-maximized': False}
+
+
+def ecken():
+    """Stimmt die Erweiterung "Rounded Corners" auf das Theme ab, falls sie installiert ist."""
+    merker = DATA / 'ecken.json'
+    try:
+        d = json.loads(ECKEN.read_text())
+    except (OSError, ValueError):
+        return
+    werte = {k: v for k, v in ECKEN_WERTE.items() if k in d}
+    if merker.exists():      # nur beim ersten Mal, danach gilt, was dort eingestellt ist
+        return
+    merker.write_text(json.dumps({k: d[k]['value'] for k in werte}))
+    for k, v in werte.items():
+        d[k]['value'] = v
+    ECKEN.write_text(json.dumps(d, indent=4, ensure_ascii=False))
+
+
+def ecken_zurueck():
+    merker = DATA / 'ecken.json'
+    if not merker.exists() or not ECKEN.exists():
+        return
+    d = json.loads(ECKEN.read_text())
+    for k, v in json.loads(merker.read_text()).items():
+        if k in d and d[k]['value'] == ECKEN_WERTE[k]:
+            d[k]['value'] = v
+    ECKEN.write_text(json.dumps(d, indent=4, ensure_ascii=False))
 
 
 def spice_menue():
@@ -480,7 +683,7 @@ def menue_symbol(b, symbol):
             alt[str(f)] = d['menu-icon']['value']
             merker.write_text(json.dumps(alt))
         d['menu-icon']['value'] = symbol
-        f.write_text(json.dumps(d, indent=4))
+        f.write_text(json.dumps(d, indent=4, ensure_ascii=False))
 
 
 def menue_symbol_zurueck():
@@ -489,7 +692,7 @@ def menue_symbol_zurueck():
     for f, d in spice_menue():
         if str(f) in alt and d['menu-icon']['value'].startswith('afloat-'):
             d['menu-icon']['value'] = alt[str(f)]
-            f.write_text(json.dumps(d, indent=4))
+            f.write_text(json.dumps(d, indent=4, ensure_ascii=False))
 
 
 def an(look, mode, wunsch):
@@ -498,6 +701,8 @@ def an(look, mode, wunsch):
     missing = [p for p in PACKAGES if not installed(p)]
     if not Path('/usr/share/icons', ZEIGER).exists():
         missing.append('mint-cursor-themes')
+    if installed('libreoffice-core') and not installed('libreoffice-style-sifr'):
+        missing.append('libreoffice-style-sifr')
     if missing:
         print('Diese Pakete fehlen noch:', ', '.join(missing))
         if subprocess.run(['sudo', 'apt-get', 'install', '-y', *missing]).returncode:
@@ -513,6 +718,7 @@ def an(look, mode, wunsch):
     write_gtk3()
     write_gtk4(look)
     write_mozilla(look)
+    write_libreoffice(look)
     b = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
     iface = 'org.cinnamon.desktop.interface'
     put(b, iface, 'gtk-theme', q(look.name))
@@ -528,14 +734,15 @@ def an(look, mode, wunsch):
         put(b, 'org.cinnamon.desktop.screensaver', k, q(v))
     put(b, 'org.cinnamon.theme', 'name', q(look.name))
     if bild:
-        put(b, 'org.cinnamon.desktop.background', 'picture-uri', q(bild.as_uri()))
-        put(b, 'org.cinnamon.desktop.background', 'picture-options', q('zoom'))
-        # Ab Cinnamon 6.8 zählt diese Liste (ein Eintrag je Bildschirm)
-        put(b, 'org.cinnamon.desktop.background', 'picture-uri-list',
-            "[{'picture-uri': <%s>, 'picture-options': <'zoom'>, 'color-shading-type': <'solid'>, "
-            "'primary-color': <'#000000'>, 'secondary-color': <'#000000'>}]" % q(bild.as_uri()))
+        bild_setzen(b, bild)
+    ecken()
     if icons == look.name:
         menue_symbol(b, f'afloat-{look.menue}-symbolic')
+    for k, v in (('desktop-effects', 'true'), ('desktop-effects-on-menus', 'true'), ('desktop-effects-on-dialogs', 'true'),
+                 ('desktop-effects-map', q('traditional')), ('desktop-effects-close', q('traditional')),
+                 ('desktop-effects-minimize', q('traditional')), ('desktop-effects-change-size', 'true'),
+                 ('desktop-effects-workspace', 'true'), ('window-effect-speed', '0')):
+        put(b, 'org.cinnamon', k, v)
     # Die Anordnung wird nur beim ersten Mal oder auf Wunsch angefasst
     put(b, 'org.gnome.Terminal.Legacy.Settings', 'theme-variant', q('light' if look.hell else 'dark'))
     res = applets(mode or 'mitte') if mode or erstes_mal else None
@@ -549,19 +756,19 @@ def an(look, mode, wunsch):
             zones = json.loads(s.get_string('panel-zone-icon-sizes'))
             for z in zones:
                 if str(z.get('panelId')) == pid:
-                    z.update(left=32, center=32)
+                    z.update(left=28, center=28)
             put(b, 'org.cinnamon', 'panel-zone-icon-sizes', q(json.dumps(zones)))
         except (ValueError, AttributeError):
             pass
+    if settings('org.x.velocitty'):      # Mints neues Terminal
+        write_velocitty(look)
+        put(b, 'org.x.velocitty', 'palette', q(NAME))
+        put(b, 'org.x.velocitty', 'color-scheme', q('light' if look.hell else 'dark'))
     prof = settings('org.gnome.Terminal.ProfilesList')
     if prof:
         path = f"/org/gnome/terminal/legacy/profiles:/:{prof.get_string('default')}/"
         t = 'org.gnome.Terminal.Legacy.Profile'
-        pal = ['#2b3448', '#f28b95', '#9ad8a9', '#f0cb8d', '#8fb0ff', '#c9a7f5', '#8ad3e0', '#cfd6e4',
-               '#55617c', '#ffa3ac', '#b2e8bf', '#ffdda6', '#adc5ff', '#dabffc', '#a7e5ef', '#f2f5fb']
-        if look.hell:
-            pal = ['#2b3140', '#b3372f', '#2f7d4f', '#8a6100', '#3458c0', '#7a48b8', '#1b7484', '#c9ced8',
-                   '#6b7384', '#c9483f', '#38905c', '#9c7010', '#4d70d8', '#8d5ccb', '#268799', '#e9ecf2']
+        pal = TERMINAL[look.modus]
         for k, v in {'use-theme-colors': 'false', 'background-color': q(look.css['@bg']),
                      'foreground-color': q(look.css['@fg']), 'palette': GLib.Variant('as', pal).print_(False)}.items():
             put(b, t, k, v, path)
@@ -572,6 +779,8 @@ def an(look, mode, wunsch):
     for f in DATA.glob('*.png'):
         if f != aktiv:
             f.unlink()
+    if laeuft('firefox', 'firefox-bin', 'thunderbird', 'thunderbird-bin'):
+        print('Firefox und Thunderbird zeigen den neuen Look erst nach einem Neustart.')
     print('Fertig. Falls etwas noch alt aussieht: Strg+Alt+Esc lädt Cinnamon neu (unter Wayland neu anmelden).')
     print('Rückgängig: python3 afloat.py aus')
 
@@ -622,13 +831,19 @@ def aus():
     remove_own(THEMES)
     remove_own(HOME / '.icons')
     menue_symbol_zurueck()
+    ecken_zurueck()
     remove_mozilla()
+    remove_libreoffice()
     for f in (GTK3, GTK4):
         if f.exists() and MARKE in f.read_text():
             f.unlink()
-    for d in (HOME / '.icons', GTK3.parent, *(ort / 'chrome' for ort, _ in mozilla_profile())):
+    VELOCITTY.unlink(missing_ok=True)
+    for d in (VELOCITTY.parent, VELOCITTY.parent.parent, HOME / '.icons', GTK3.parent, *(ort / 'chrome' for ort, _ in mozilla_profile())):
         if d.is_dir() and not any(d.iterdir()):
             d.rmdir()
+    if os.access(mein_loginordner(), os.W_OK):
+        for f in mein_loginordner().iterdir():
+            f.unlink()
     shutil.rmtree(DATA)
     print('Alles ist wieder wie vorher. Die installierten Pakete bleiben erhalten.')
 
@@ -650,7 +865,26 @@ def login():
         sys.exit('Bitte zuerst "an" ausführen, der Login übernimmt dann denselben Look.')
     if not Path('/usr/sbin/slick-greeter').exists() and not shutil.which('slick-greeter'):
         sys.exit('Der Login-Bildschirm von Mint (slick-greeter) ist hier nicht installiert.')
-    sys.exit(als_root('_login', '--home', str(HOME), '--theme', aktiv.name))
+    if als_root('_login', '--home', str(HOME), '--theme', aktiv.name):
+        sys.exit(1)
+    # Eigenes Hintergrundbild dort ablegen, wo der Login es lesen darf
+    bild = login_kopie(Path((DATA / 'login-bild').read_text()))
+    if bild:
+        b = json.loads(BACKUP.read_text())
+        bild_setzen(b, bild)
+        sichern(b)
+        Gio.Settings.sync()
+    print('Jeder Benutzer mit Afloat sieht dort sein eigenes Hintergrundbild, sobald er ./install.sh ausgeführt hat.')
+
+
+def login_aus():
+    bild = Path((DATA / 'login-bild').read_text()) if (DATA / 'login-bild').exists() else None
+    if bild and bild.is_file() and BACKUP.exists() and mein_loginordner() in \
+            Path(Gio.File.new_for_uri(settings('org.cinnamon.desktop.background').get_string('picture-uri')).get_path() or '/').parents:
+        b = json.loads(BACKUP.read_text())
+        bild_setzen(b, bild)
+        Gio.Settings.sync()
+    sys.exit(als_root('_login-aus'))
 
 
 def root_login(home, name):
@@ -672,12 +906,18 @@ def root_login_schreiben(home, name):
     SYSBILD.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile((home / '.local/share/afloat/login-bild').read_text(), SYSBILD)
     SYSBILD.chmod(0o644)
+    LOGINBILDER.mkdir(exist_ok=True)
+    for u in pwd.getpwall():
+        ordner = LOGINBILDER / u.pw_name
+        if 1000 <= u.pw_uid < 60000 and not ordner.exists():
+            ordner.mkdir(mode=0o755)
+            os.chown(ordner, u.pw_uid, u.pw_gid)
     c = configparser.RawConfigParser(strict=False)
     c.read(CONF)
     if not c.has_section('Greeter'):
         c.add_section('Greeter')
     icons = name if (SYS[1] / name).exists() else 'Papirus'
-    for k, v in {'background': SYSBILD, 'draw-user-backgrounds': 'false', 'draw-grid': 'false',
+    for k, v in {'background': SYSBILD, 'draw-user-backgrounds': 'true', 'draw-grid': 'false',
                  'theme-name': name, 'icon-theme-name': icons, 'cursor-theme-name': ZEIGER,
                  'font-name': 'Inter 11'}.items():
         c.set('Greeter', k, v)
@@ -693,6 +933,14 @@ def root_login_aus():
     CONF.write_text(alt) if alt else CONF.unlink(missing_ok=True)
     ALT.unlink()
     SYSBILD.unlink(missing_ok=True)
+    if LOGINBILDER.is_dir():
+        ich = int(os.environ.get('SUDO_UID', -1))
+        for ordner in LOGINBILDER.iterdir():
+            # Bilder anderer Benutzer bleiben liegen, sonst verlören sie ihren Hintergrund
+            if ordner.stat().st_uid == ich or not any(ordner.iterdir()):
+                shutil.rmtree(ordner)
+        if not any(LOGINBILDER.iterdir()):
+            LOGINBILDER.rmdir()
     for ziel in SYS:
         remove_own(ziel)
     print('Der Login-Bildschirm ist wieder wie vorher.')
@@ -727,4 +975,4 @@ if __name__ == '__main__':
     elif a.was == 'login':
         login()
     else:
-        sys.exit(als_root('_login-aus'))
+        login_aus()

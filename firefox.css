@@ -23,7 +23,17 @@
   --panel-background: @bg !important;
   --popup-background-color: @bg !important;
   --sidebar-background-color: @bg2 !important;
+  --chrome-content-separator-color: @bg2 !important;
+  --tab-selected-outline-color: transparent !important;
+  --toolbar-field-focus-border-color: @linie !important;
+  --content-search-handoff-ui-background-color: @bg2 !important;
+  --content-search-handoff-ui-color: @fg !important;
+  --content-search-handoff-ui-unfocused-border-color: @bg4 !important;
+  --content-search-handoff-ui-fakefocus-border-color: @linie !important;
 }
 #navigator-toolbox, #nav-bar, #PersonalToolbar { background-color: @bg2 !important; }
 #TabsToolbar, #titlebar { background-color: @bg !important; }
 notification-message, .infobar { --info-bar-background-color: @bg2 !important; }
+.tab-background { border-radius: 10px !important; outline-color: transparent !important; }
+#urlbar-background, .urlbar-background { border-radius: 12px !important; }
+.search-handoff-button { background-color: @bg2 !important; border-color: @bg4 !important; border-radius: 16px !important; }
