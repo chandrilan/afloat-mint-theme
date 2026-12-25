@@ -7,6 +7,9 @@ from pathlib import Path
 from bilder import hls, hx, misch, unhx
 
 ORDNER = Path('/usr/lib/libreoffice/share/config')
+# LibreOffice zeichnet um ein halbes Pixel versetzt, dünne Linien verschwimmen dadurch über zwei Pixel
+INHALT = re.compile(rb'(<svg[^>]*viewBox="0 0 (?:16|24|32) (?:16|24|32)"[^>]*>)(.*)</svg>', re.S)
+VERSATZ = rb'\1<g transform="translate(-.5 -.5)">\2</g></svg>'
 FARBE = re.compile(rb'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b')
 
 
@@ -43,5 +46,7 @@ def erzeugen(look, ziel):
     with zipfile.ZipFile(quelle(look)) as alt, zipfile.ZipFile(neben, 'w', zipfile.ZIP_DEFLATED, compresslevel=3) as zip_neu:
         for name in alt.namelist():
             inhalt = alt.read(name)
-            zip_neu.writestr(name, FARBE.sub(neu, inhalt) if name.endswith('.svg') else inhalt)
+            if name.endswith('.svg'):
+                inhalt = INHALT.sub(VERSATZ, FARBE.sub(neu, inhalt))
+            zip_neu.writestr(name, inhalt)
     neben.replace(ziel)

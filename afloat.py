@@ -487,6 +487,11 @@ def write_libreoffice(look):
         werte = dict(immer)
         if ansicht == 'ruhig':
             werte.update(lo_ruhig())
+        # Die erste Fassung stellte 32 Pixel große Symbole ein, der Satz ist auf 24 gezeichnet
+        groesse = ('/org.openoffice.Office.Common/Misc', 'NotebookbarIconSize')
+        if alt.get('ansicht') == 'ruhig' and not alt.get('groesse') and '<value>3</value>' in (lo_suche(text, *groesse) or ''):
+            werte[groesse] = '2'
+        alt['groesse'] = 24
         for k in werte:
             if k not in bekannt:
                 alt['werte'].append([*k, lo_suche(text, *k)])

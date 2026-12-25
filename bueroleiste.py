@@ -4,6 +4,7 @@ Aus der installierten Beschreibung entsteht eine eigene im Benutzerordner, so wi
 Extras > Anpassen macht. LibreOffice nimmt sie statt der mitgelieferten.
 """
 import hashlib
+import os
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -83,6 +84,10 @@ def beschriften(reiter, deutsch, n):
         else:
             letzte = (t[0], t, [c]) if t else (None, None, [c])
             gruppen.append(letzte)
+    for o in (o for c in kinder(reiter) for o in c.iter('object') if o.get('class') == 'GtkBox'):
+        for e in o.findall('property'):
+            if e.get('name') == 'halign' and e.text == 'end':      # sonst klafft in der Gruppe eine Lücke
+                e.text = 'start'
     for _, t, teile in gruppen:
         ziel = teile[0].find('object')
         for e in ziel.findall('property'):
@@ -105,7 +110,7 @@ def beschriften(reiter, deutsch, n):
         reihe = objekt('GtkBox', f'afloatReihe{n[0]}', valign='center', spacing='3')
         for k in inhalt:
             haengen(reihe, k.find('object'))
-        spalte = objekt('GtkBox', f'afloatGruppe{n[0]}', orientation='vertical', valign='fill', spacing='2')
+        spalte = objekt('GtkBox', f'afloatGruppe{n[0]}', orientation='vertical', valign='fill', spacing='2', margin_start='4', margin_end='4')
         haengen(spalte, reihe, 'True')
         name = objekt('GtkLabel', f'afloatName{n[0]}', halign='center', label=(t[1] if deutsch else t[2]) if t else ' ')
         attribute = ET.SubElement(name, 'attributes')
@@ -172,6 +177,12 @@ def suchen(start, deutsch):
 def bauen(quelle, deutsch):
     baum = ET.parse(quelle)
     n = [0]
+    # Schreibrichtung braucht nur, wer auch von rechts nach links schreibt. Unter Format > Absatz bleibt sie erreichbar.
+    if not os.environ.get('LANG', '').startswith(('ar', 'fa', 'he', 'ur', 'yi')):
+        for o in baum.getroot().iter('object'):
+            p = {e.get('name'): e for e in o.findall('property')}
+            if 'action-name' in p and p['action-name'].text in ('.uno:ParaLeftToRight', '.uno:ParaRightToLeft') and 'visible' in p:
+                p['visible'].text = 'False'
     for o in baum.getroot().iter('object'):
         if o.get('class') == 'sfxlo-PriorityMergedHBox' and any(titel(c.find('object').get('id')) for c in kinder(o)):
             ident = [c.find('object').get('id') for c in kinder(o)]

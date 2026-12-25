@@ -6,7 +6,7 @@ scrolledwindow undershoot.top, scrolledwindow undershoot.bottom, scrolledwindow 
 notebook > header > tabs > tab { border-color: transparent; }
 notebook > header > tabs > tab:checked { box-shadow: inset 0 -3px @linie; color: @linie; background-color: transparent; border-color: transparent; }
 button.flat:checked { border-color: transparent; }
-toolbutton > button:checked, toolbar button:checked { border: 1px solid @linie; background-color: @bg4; border-radius: 7px; }
+toolbutton > button:checked, toolbar button:checked { border-color: transparent; background-color: @bg4; border-radius: 7px; }
 .nemo-window toolbar button:checked, .nemo-window .toolbar button:checked { border-color: transparent; }
 
 /* ===== Nemo ===== */
