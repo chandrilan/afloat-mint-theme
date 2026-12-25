@@ -127,7 +127,8 @@ def write_assets(folder, look):
     (folder / 'leiste.svg').write_text(svg.format(
         64, 62, f'<rect x=".5" y="8.500" width="63" height="45" rx="15.500" fill="{c["@bg"]}" {rand}/>'))
     # Kacheln dehnen sich mit dem Knopf, der Strich liegt als eigenes Bild darüber und sitzt so immer genau in der Mitte
-    for name, farbe in (('hover', c['@bg2']), ('aktiv', c['@bg3']), ('ruf', look.linie + '55')):
+    for name, farbe in (('hover', c['@bg2']), ('aktiv', c['@bg3']), ('ruf', look.linie + '55'),
+                        ('fortschritt', look.linie + '44')):
         (folder / f'{name}.svg').write_text(svg.format(
             40, 62, f'<rect y="10" width="40" height="42" rx="10" fill="{farbe}"/>'))
     for name, w in (('offen', 10), ('vorn', 22)):

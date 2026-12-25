@@ -40,6 +40,10 @@
 .grouped-window-list-item-box.bottom:focus, .grouped-window-list-item-box.bottom:focus:hover, .grouped-window-list-item-box.top:focus, .grouped-window-list-item-box.top:focus:hover { border-image: url("afloat/aktiv.svg") 24 14 24 14; background-image: url("afloat/strich-vorn.svg"); }
 .grouped-window-list-item-box.bottom.grouped-window-list-item-demands-attention, .grouped-window-list-item-box.top.grouped-window-list-item-demands-attention { border-image: url("afloat/ruf.svg") 24 14 24 14; }
 .grouped-window-list-item-demands-attention { background-gradient-direction: none; background-gradient-start: transparent; background-gradient-end: transparent; background-color: transparent; }
+/* Fortschritt (Kopieren, Aktualisieren): Mints heller Kasten ginge über die ganze Leistenhöhe, also eine Kachel wie die anderen */
+.grouped-window-list-item-box .progress, .window-list-item-box .progress { background-gradient-direction: none; background-color: transparent; box-shadow: none; border-radius: 10px; }
+.panel-bottom .grouped-window-list-item-box .progress, .panel-top .grouped-window-list-item-box .progress, .panel-bottom .window-list-item-box .progress, .panel-top .window-list-item-box .progress { border-radius: 0; border-image: url("afloat/fortschritt.svg") 24 10 24 10; }
+.panel-left .grouped-window-list-item-box .progress, .panel-right .grouped-window-list-item-box .progress, .panel-left .window-list-item-box .progress, .panel-right .window-list-item-box .progress { background-color: @bg3; }
 /* Nur der angewählte Zustand blendet ein. Hätten alle Einträge einen Übergang, rechnete Cinnamon beim Öffnen hunderte zugleich. */
 .menu-application-button-selected, .menu-category-button-selected, .menu-category-button:hover, .appmenu-application-button-selected, .appmenu-category-button-selected, .appmenu-sidebar-button:hover, .appmenu-system-button:hover, .popup-menu-item:active { transition-duration: 160; }
 .dialog, .modal-dialog, .prompt-dialog, .run-dialog { border-radius: 20px; background-color: @bg; border: 1px solid @rand; box-shadow: 0 10px 34px rgba(0,0,0,0.45); }
