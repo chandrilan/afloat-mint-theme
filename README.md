@@ -25,7 +25,11 @@ cd afloat-mint-theme
 ./install.sh
 ```
 
+Das Skript fragt alles der Reihe nach ab: Enter nimmt die Vorgabe, eine Nummer oder ein Name wählt etwas anderes. Beim nächsten Mal ist die Vorgabe das, was gerade eingerichtet ist.
+
 Fehlende Pakete (Papirus-Icons, Inter, JetBrains Mono) installiert das Skript nach Passwortabfrage aus den normalen Mint-Quellen.
+
+Mit Optionen entfallen die Fragen:
 
 | Option | Auswahl |
 |---|---|

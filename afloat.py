@@ -1207,6 +1207,79 @@ def root_login_aus():
     print('Der Login-Bildschirm ist wieder wie vorher.')
 
 
+# ---------- Fragen beim Einrichten ----------
+def frage(text, auswahl, vorgabe, pfad=False):
+    """Nummer oder Name, Enter nimmt die Vorgabe."""
+    print(f'\n{text}\n  ' + '  '.join(f'{n} {w}' for n, w in enumerate(auswahl, 1)))
+    while True:
+        antwort = input(f'  [{vorgabe}]: ').strip().strip('\'"')
+        klein = antwort.lower().replace('ü', 'ue')
+        if not antwort:
+            return vorgabe
+        if klein in auswahl:
+            return klein
+        if antwort.isdecimal() and 1 <= int(antwort) <= len(auswahl):
+            return auswahl[int(antwort) - 1]
+        if pfad and Path(antwort).expanduser().is_file():
+            return antwort
+        print('  Bitte Nummer oder Name eingeben' + (', oder den Pfad zu einem Bild.' if pfad else '.'))
+
+
+def stand():
+    """Was gerade eingerichtet ist, als Vorgabe für die Fragen."""
+    s = {'modus': 'dunkel', 'farbe': 'blau', 'bild': 'huegel', 'menue': menue_wahl(None), 'apps': 'mitte',
+         'libreoffice': 'ruhig', 'effekte': 'aus'}
+    if not BACKUP.exists():
+        return s
+    for f in THEMES.glob(NAME + '-*-*'):
+        modus, farbe = f.name.lower().split('-')[1:3]
+        if (f / '.afloat').exists() and farbe in FARBEN:
+            s.update(modus=modus, farbe=farbe)
+    s['bild'] = motiv_von(aktuelles_bild()) or 'behalten'
+    cinnamon = settings('org.cinnamon')
+    zone = {}
+    for zeile in cinnamon.get_strv('enabled-applets'):
+        _, ort, _, name = zeile.split(':')[:4]
+        zone.setdefault('liste' if 'window-list@' in name else 'menue' if 'menu@' in name.lower() else name, ort)
+    if zone.get('liste') == 'left':
+        s['apps'] = 'links'
+    elif zone.get('menue') == 'center':
+        s['apps'] = 'alles-mitte'
+    merker = DATA / 'libreoffice.json'
+    if merker.exists():
+        s['libreoffice'] = next((o['ansicht'] for o in json.loads(merker.read_text()).values() if 'ansicht' in o), 'ruhig')
+    if 'CinnamonBurnMyWindows@klangman' in cinnamon.get_strv('enabled-extensions'):
+        s['effekte'] = 'an'
+    return s
+
+
+def fragen(a, menues):
+    print('Enter übernimmt die Vorgabe in eckigen Klammern. Strg+C bricht ab.')
+    ich = pwd.getpwuid(os.getuid()).pw_name
+    andere = sorted(u.pw_name for u in pwd.getpwall() if 1000 <= u.pw_uid < 60000 and u.pw_name != ich
+                    and not u.pw_shell.endswith(('nologin', 'false')))
+    fremd = False
+    if andere:
+        a.fuer = frage('Für welchen Benutzer?', [ich, *andere], ich)
+        fremd = a.fuer != ich
+    da = BACKUP.exists() and not fremd
+    vor = stand() if not fremd else {'modus': 'dunkel', 'farbe': 'blau', 'bild': 'huegel', 'menue': 'kacheln',
+                                     'apps': 'mitte', 'libreoffice': 'ruhig', 'effekte': 'aus'}
+    for k, text, auswahl in (
+            ('modus', 'Hell oder dunkel?', ['dunkel', 'hell']),
+            ('farbe', 'Farbe?', list(FARBEN)),
+            ('bild', 'Hintergrundbild? (auch der Pfad zu einem eigenen Bild geht)', [*MOTIVE, 'behalten']),
+            ('menue', 'Symbol des Startmenüs?', menues),
+            ('apps', 'Wo stehen die Programme in der Leiste? (alles-mitte: Menü auch in der Mitte)', ['mitte', 'links', 'alles-mitte']),
+            ('libreoffice', 'LibreOffice: ruhige oder volle Ansicht?', ['ruhig', 'voll']),
+            ('effekte', 'Fenster-Animationen und runde Ecken unten? (lädt zwei Erweiterungen)', ['an', 'aus'])):
+        antwort = frage(text, auswahl, vor[k], k == 'bild')
+        # Unverändertes nicht noch einmal anfassen, sonst gingen eigene Umstellungen in der Leiste verloren
+        bleibt = antwort == vor[k] and (da or k == 'effekte') and k in ('bild', 'apps', 'libreoffice', 'effekte')
+        setattr(a, k, None if bleibt else antwort)
+    print()
+
+
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('was', choices=['an', 'aus', 'login', 'login-aus', '_login', '_login-aus', '_fuer'],
@@ -1219,6 +1292,7 @@ if __name__ == '__main__':
     p.add_argument('--fuer', metavar='BENUTZER', help='für einen anderen Benutzer (fragt nach dem Passwort)')
     p.add_argument('--libreoffice', choices=['ruhig', 'voll'], help='aufgeräumte oder volle Ansicht in LibreOffice')
     p.add_argument('--effekte', choices=['an', 'aus'], help='Fenster-Animationen und runde Ecken unten, lädt zwei Erweiterungen')
+    p.add_argument('--fragen', action='store_true', help='alle Optionen der Reihe nach abfragen')
     p.add_argument('--weiter', help=argparse.SUPPRESS)
     p.add_argument('--home', help=argparse.SUPPRESS)
     p.add_argument('--theme', help=argparse.SUPPRESS)
@@ -1233,6 +1307,13 @@ if __name__ == '__main__':
         sys.exit()
     if root:
         sys.exit('Bitte ohne sudo starten.')
+    if a.fragen and a.was == 'an':
+        if not settings('org.cinnamon'):
+            sys.exit('Das hier ist kein Cinnamon-Desktop. Nichts geändert.')
+        try:
+            fragen(a, sorted(f.stem for f in (HERE / 'menue').glob('*.svg')))
+        except (KeyboardInterrupt, EOFError):
+            sys.exit('\nAbgebrochen. Nichts geändert.')
     if a.bild and a.bild not in (*MOTIVE, 'behalten') and not Path(a.bild).expanduser().is_file():
         sys.exit(f'Das Bild {a.bild} gibt es nicht. Motive: ' + ', '.join(MOTIVE) + '. Nichts geändert.')
     if a.fuer and a.fuer != pwd.getpwuid(os.getuid()).pw_name:
