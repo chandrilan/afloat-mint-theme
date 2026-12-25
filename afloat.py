@@ -12,7 +12,7 @@
 Das Theme wird aus dem installierten Mint-Y-Dark erzeugt. Nach einem
 Mint-Upgrade einfach "an" noch einmal ausführen.
 """
-import argparse, colorsys, configparser, io, json, os, pwd, re, shutil, subprocess, sys, tempfile, urllib.request, zipfile
+import argparse, colorsys, configparser, grp, io, json, os, pwd, re, shutil, subprocess, sys, tempfile, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import gi
@@ -1233,7 +1233,7 @@ def root_fuer(name, argumente):
         if (bus / 'bus').exists():      # gerade angemeldet: die Änderung kommt dort sofort an
             env.update(XDG_RUNTIME_DIR=str(bus), DBUS_SESSION_BUS_ADDRESS=f'unix:path={bus}/bus')
             start = []
-        print(f'Benutzer {name}:')
+        print(f'Benutzer {name}:', flush=True)
         # Der kurzlebige Sitzungsbus meldet jeden Dienststart, das ist nur Rauschen. Echte Fehler bleiben sichtbar.
         with open(Path(tmp) / 'meldungen', 'w+', errors='replace') as meldungen:
             code = subprocess.run([*start, sys.executable, str(kopie / 'afloat.py'), *argumente], env=env, cwd='/', stderr=meldungen,
@@ -1243,6 +1243,33 @@ def root_fuer(name, argumente):
                 if not z.startswith(('dbus-daemon[', "A connection to the bus can't be made")):
                     print(z, end='', file=sys.stderr)
         return code
+
+
+def benutzer():
+    return [u for u in pwd.getpwall() if 1000 <= u.pw_uid < 60000 and not u.pw_shell.endswith(('nologin', 'false'))]
+
+
+def andere_aktualisieren():
+    """Für update.sh: alle anderen, die Afloat eingerichtet haben, bekommen die neue Fassung mit ihren Einstellungen."""
+    if all(u.pw_uid == os.getuid() for u in benutzer()):
+        return 0
+    admin = {g.gr_gid for g in grp.getgrall() if g.gr_name in ('sudo', 'admin')}
+    if not admin & set(os.getgroups()):
+        print('Andere Benutzer bleiben unverändert, dafür braucht es Administratorrechte.')
+        return 0
+    return als_root('_andere')
+
+
+def root_andere():
+    ich, fehler = int(os.environ.get('SUDO_UID', 0)), []
+    for u in benutzer():
+        # Ein Backup hat nur, wer Afloat gerade eingeschaltet hat
+        if u.pw_uid != ich and (Path(u.pw_dir) / BACKUP.relative_to(HOME)).exists():
+            if root_fuer(u.pw_name, ['an', '--wie-bisher']):
+                fehler.append(u.pw_name)
+    if fehler:
+        print('Nicht aktualisiert:', ', '.join(fehler))
+    return 1 if fehler else 0
 
 
 def root_login(home, name):
@@ -1384,8 +1411,8 @@ def fragen(a, menues):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('was', choices=['an', 'aus', 'login', 'login-aus', '_login', '_login-aus', '_fuer'],
-                   metavar='an|aus|login|login-aus')
+    p.add_argument('was', choices=['an', 'aus', 'login', 'login-aus', 'andere', '_login', '_login-aus', '_fuer', '_andere'],
+                   metavar='an|aus|login|login-aus|andere')
     p.add_argument('--apps', choices=['mitte', 'links', 'alles-mitte'])
     p.add_argument('--modus', choices=['dunkel', 'hell'], default='dunkel')
     p.add_argument('--farbe', choices=list(FARBEN), default='blau')
@@ -1406,10 +1433,14 @@ if __name__ == '__main__':
             sys.exit('Bitte "login" ohne Unterstrich verwenden.')
         if a.was == '_fuer':
             sys.exit(root_fuer(a.fuer, json.loads(a.weiter)))
+        if a.was == '_andere':
+            sys.exit(root_andere())
         root_login(a.home, a.theme) if a.was == '_login' else root_login_aus()
         sys.exit()
     if root:
         sys.exit('Bitte ohne sudo starten.')
+    if a.was == 'andere':
+        sys.exit(andere_aktualisieren())
     if a.wie_bisher and a.was == 'an':
         if not BACKUP.exists():
             sys.exit('Afloat ist noch nicht eingerichtet. Bitte zuerst ./install.sh ausführen.')

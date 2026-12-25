@@ -97,6 +97,8 @@ Das lädt zwei Erweiterungen von [cinnamon-spices.linuxmint.com](https://cinnamo
 
 Holt die neueste Fassung und richtet sie mit den bisherigen Einstellungen neu ein, ohne Fragen. War der Login-Bildschirm angepasst, wird er mit erneuert und fragt dafür nach dem Passwort.
 
+Haben auch andere Benutzer des Rechners Afloat eingeschaltet, bekommen sie die neue Fassung gleich mit, jeder mit seinen eigenen Einstellungen. Dafür braucht es Administratorrechte; bei mehreren Konten wird deshalb auch dann nach dem Passwort gefragt, wenn außer dir niemand Afloat nutzt.
+
 ## Ausschalten
 
 ```bash
