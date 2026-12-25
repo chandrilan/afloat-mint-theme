@@ -4,11 +4,12 @@
 .panel-bottom, .panel-top { margin: 0 8px; padding: 0; border-image: url("afloat/leiste.svg") 26 18 26 18; }
 .panel-bottom .panelLeft:ltr, .panel-top .panelLeft:ltr { padding-left: 8px; }
 .panel-bottom .panelRight:ltr, .panel-top .panelRight:ltr { padding-right: 10px; }
-.applet-box { padding: 0 8px; border-radius: 10px; }
+.applet-box { padding: 0 8px; border-radius: 14px; }
 .panel-bottom .applet-box, .panel-top .applet-box { margin: 12px 1px; transition-duration: 180; }
 .panel-bottom .applet-separator, .panel-top .applet-separator { padding: 12px 0; }
 .applet-cornerbar, .applet-cornerbar-box:hover > .applet-cornerbar { background-color: transparent; border: none; }
-.applet-box:hover, .applet-box:checked { background-color: @bg3; color: @fg; }
+.applet-box:hover { background-color: @leise; color: @fg; }
+.applet-box:checked { background-color: @ruhig; color: @fg; }
 .applet-box, .applet-label, .applet-icon, .applet-label:hover, .applet-label:checked, .applet-icon:hover, .applet-icon:checked, .applet-box:hover .applet-label, .applet-box:checked .applet-label, .applet-box:hover > .applet-icon, .applet-box:checked > .applet-icon { color: @fg; }
 .grouped-window-list-item-box, .grouped-window-list-item-box:hover, .grouped-window-list-item-box:focus { color: @fg; }
 #Tooltip { border-radius: 10px; }
@@ -18,12 +19,13 @@
 .menu-bottom { margin: 0 8px 2px 8px; }
 .menu-top { margin: 2px 8px 0 8px; }
 .popup-sub-menu { background-color: @bg2; }
-.popup-menu-item { border-radius: 8px; margin: 0 6px; }
-.popup-menu-item:active { background-color: @bg3; }
+.popup-menu-item { border-radius: 14px; margin: 0 6px; }
+.popup-menu-item:active { background-color: @leise; }
 .appmenu-sidebar, .menu-bottom .appmenu-sidebar { border-radius: 16px 0 0 16px; background-color: @bg2; border-color: @bg2; }
 .menu-top .appmenu-sidebar { border-radius: 16px 0 0 16px; }
-.appmenu-category-button, .appmenu-category-button-selected, .appmenu-category-button-greyed, .appmenu-application-button, .appmenu-application-button-selected { border-radius: 10px; }
-.appmenu-category-button-selected, .appmenu-application-button-selected, .menu-application-button-selected, .menu-category-button-selected { background-color: @bg3; border-radius: 10px; }
+.appmenu-category-button, .appmenu-category-button-selected, .appmenu-category-button-greyed, .appmenu-application-button, .appmenu-application-button-selected { border-radius: 16px; }
+.appmenu-sidebar-button, .appmenu-system-button { border-radius: 16px; }
+.appmenu-category-button-selected, .appmenu-application-button-selected, .menu-application-button-selected, .menu-category-button-selected { background-color: @leise; border-radius: 16px; }
 #appmenu-search-entry, #menu-search-entry, .run-dialog-entry { border-radius: 12px; padding: 9px 12px; background-color: @bg2; border: 1px solid @bg3; }
 #appmenu-search-entry:focus, #menu-search-entry:focus, .run-dialog-entry:focus { border: 1px solid @linie; background-color: @bg2; }
 #notification { border-radius: 16px; border: 1px solid @rand; background-color: @bg; box-shadow: 0 6px 20px rgba(0,0,0,0.4); padding: 16px; }
@@ -37,23 +39,23 @@
 .grouped-window-list-item-box.top { padding: 0 8px; border-bottom-width: 0; }
 .grouped-window-list-item-box:hover, .grouped-window-list-item-box:active, .grouped-window-list-item-box:checked, .grouped-window-list-item-box:focus { background-color: transparent; }
 .grouped-window-list-item-box.bottom:active, .grouped-window-list-item-box.bottom:checked, .grouped-window-list-item-box.top:active, .grouped-window-list-item-box.top:checked { background-image: url("afloat/strich-offen.svg"); }
-.grouped-window-list-item-box.bottom:hover, .grouped-window-list-item-box.top:hover { border-image: url("afloat/hover.svg") 24 14 24 14; }
-.grouped-window-list-item-box.bottom:focus, .grouped-window-list-item-box.bottom:focus:hover, .grouped-window-list-item-box.top:focus, .grouped-window-list-item-box.top:focus:hover { border-image: url("afloat/aktiv.svg") 24 14 24 14; background-image: url("afloat/strich-vorn.svg"); }
-.grouped-window-list-item-box.bottom.grouped-window-list-item-demands-attention, .grouped-window-list-item-box.top.grouped-window-list-item-demands-attention { border-image: url("afloat/ruf.svg") 24 14 24 14; }
+.grouped-window-list-item-box.bottom:hover, .grouped-window-list-item-box.top:hover { border-image: url("afloat/hover.svg") 26 15 26 15; }
+.grouped-window-list-item-box.bottom:focus, .grouped-window-list-item-box.bottom:focus:hover, .grouped-window-list-item-box.top:focus, .grouped-window-list-item-box.top:focus:hover { border-image: url("afloat/aktiv.svg") 26 15 26 15; background-image: url("afloat/strich-vorn.svg"); }
+.grouped-window-list-item-box.bottom.grouped-window-list-item-demands-attention, .grouped-window-list-item-box.top.grouped-window-list-item-demands-attention { border-image: url("afloat/ruf.svg") 26 15 26 15; }
 .grouped-window-list-item-demands-attention { background-gradient-direction: none; background-gradient-start: transparent; background-gradient-end: transparent; background-color: transparent; }
 /* Fortschritt (Kopieren, Aktualisieren): Mints heller Kasten ginge über die ganze Leistenhöhe, also eine Kachel wie die anderen */
-.grouped-window-list-item-box .progress, .window-list-item-box .progress { background-gradient-direction: none; background-color: transparent; box-shadow: none; border-radius: 10px; }
-.panel-bottom .grouped-window-list-item-box .progress, .panel-top .grouped-window-list-item-box .progress, .panel-bottom .window-list-item-box .progress, .panel-top .window-list-item-box .progress { border-radius: 0; border-image: url("afloat/fortschritt.svg") 24 10 24 10; }
+.grouped-window-list-item-box .progress, .window-list-item-box .progress { background-gradient-direction: none; background-color: transparent; box-shadow: none; border-radius: 14px; }
+.panel-bottom .grouped-window-list-item-box .progress, .panel-top .grouped-window-list-item-box .progress, .panel-bottom .window-list-item-box .progress, .panel-top .window-list-item-box .progress { border-radius: 0; border-image: url("afloat/fortschritt.svg") 26 15 30 15; }
 /* Klassische Fensterliste: auch sie ist so hoch wie die ganze Leiste, deshalb dieselben Kacheln */
 .panel-bottom .window-list-item-box, .panel-top .window-list-item-box { border-width: 0; background-color: transparent; }
 .panel-bottom .window-list-item-box:hover, .panel-bottom .window-list-item-box:active, .panel-bottom .window-list-item-box:checked, .panel-bottom .window-list-item-box:focus, .panel-bottom .window-list-item-box:running, .panel-bottom .window-list-item-box:groupFocus, .panel-top .window-list-item-box:hover, .panel-top .window-list-item-box:active, .panel-top .window-list-item-box:checked, .panel-top .window-list-item-box:focus, .panel-top .window-list-item-box:running, .panel-top .window-list-item-box:groupFocus { background-color: transparent; }
 .panel-bottom .window-list-item-box:running, .panel-top .window-list-item-box:running { background-image: url("afloat/strich-offen.svg"); }
-.panel-bottom .window-list-item-box:hover, .panel-top .window-list-item-box:hover { border-image: url("afloat/hover.svg") 24 14 24 14; }
-.panel-bottom .window-list-item-box:focus, .panel-bottom .window-list-item-box:focus:hover, .panel-top .window-list-item-box:focus, .panel-top .window-list-item-box:focus:hover { border-image: url("afloat/aktiv.svg") 24 14 24 14; background-image: url("afloat/strich-vorn.svg"); }
-.panel-bottom .window-list-item-demands-attention, .panel-bottom .window-list-item-demands-attention-top, .panel-top .window-list-item-demands-attention, .panel-top .window-list-item-demands-attention-top { background-gradient-direction: none; border-image: url("afloat/ruf.svg") 24 14 24 14; }
+.panel-bottom .window-list-item-box:hover, .panel-top .window-list-item-box:hover { border-image: url("afloat/hover.svg") 26 15 26 15; }
+.panel-bottom .window-list-item-box:focus, .panel-bottom .window-list-item-box:focus:hover, .panel-top .window-list-item-box:focus, .panel-top .window-list-item-box:focus:hover { border-image: url("afloat/aktiv.svg") 26 15 26 15; background-image: url("afloat/strich-vorn.svg"); }
+.panel-bottom .window-list-item-demands-attention, .panel-bottom .window-list-item-demands-attention-top, .panel-top .window-list-item-demands-attention, .panel-top .window-list-item-demands-attention-top { background-gradient-direction: none; border-image: url("afloat/ruf.svg") 26 15 26 15; }
 /* Arbeitsflächenumschalter: Knöpfe werden fest auf Leistenhöhe gesetzt, die kleine Vorschau richtet sich nach dem Innenabstand */
-.panel-bottom .workspace-button, .panel-bottom .workspace-button:hover, .panel-bottom .workspace-button:shaded, .panel-top .workspace-button, .panel-top .workspace-button:hover, .panel-top .workspace-button:shaded { margin: 0 1px; border-width: 0; background-color: transparent; border-image: url("afloat/hover.svg") 24 10 24 10; }
-.panel-bottom .workspace-button:outlined, .panel-bottom .workspace-button:outlined:hover, .panel-top .workspace-button:outlined, .panel-top .workspace-button:outlined:hover { background-color: transparent; border-image: url("afloat/aktiv.svg") 24 10 24 10; }
+.panel-bottom .workspace-button, .panel-bottom .workspace-button:hover, .panel-bottom .workspace-button:shaded, .panel-top .workspace-button, .panel-top .workspace-button:hover, .panel-top .workspace-button:shaded { margin: 0 1px; border-width: 0; background-color: transparent; border-image: url("afloat/hover.svg") 26 15 26 15; }
+.panel-bottom .workspace-button:outlined, .panel-bottom .workspace-button:outlined:hover, .panel-top .workspace-button:outlined, .panel-top .workspace-button:outlined:hover { background-color: transparent; border-image: url("afloat/aktiv.svg") 26 15 26 15; }
 .panel-bottom .workspace-graph, .panel-top .workspace-graph { padding-top: 14px; padding-bottom: 14px; }
 /* ===== Leisten links und rechts ===== */
 .panel-left, .panel-right { color: @fg; background-color: transparent; border: none; box-shadow: none; font-weight: 600; margin: 8px 0; padding: 0; border-image: url("afloat/leiste-seite.svg") 18 26 18 26; }
@@ -64,15 +66,15 @@
 .panel-left .grouped-window-list-item-box, .panel-left .window-list-item-box, .panel-right .grouped-window-list-item-box, .panel-right .window-list-item-box { margin: 2px 0; padding: 8px 0; border-width: 0; background-color: transparent; }
 .panel-left .grouped-window-list-item-box:hover, .panel-left .window-list-item-box:hover, .panel-right .grouped-window-list-item-box:hover, .panel-right .window-list-item-box:hover, .panel-left .grouped-window-list-item-box:active, .panel-left .window-list-item-box:active, .panel-right .grouped-window-list-item-box:active, .panel-right .window-list-item-box:active, .panel-left .grouped-window-list-item-box:checked, .panel-left .window-list-item-box:checked, .panel-right .grouped-window-list-item-box:checked, .panel-right .window-list-item-box:checked, .panel-left .grouped-window-list-item-box:focus, .panel-left .window-list-item-box:focus, .panel-right .grouped-window-list-item-box:focus, .panel-right .window-list-item-box:focus, .panel-left .grouped-window-list-item-box:running, .panel-left .window-list-item-box:running, .panel-right .grouped-window-list-item-box:running, .panel-right .window-list-item-box:running { background-color: transparent; }
 .panel-left .grouped-window-list-item-box:active, .panel-left .grouped-window-list-item-box:checked, .panel-left .window-list-item-box:running { background-image: url("afloat/strich-offen-links.svg"); }
-.panel-left .grouped-window-list-item-box:hover, .panel-left .window-list-item-box:hover { border-image: url("afloat/hover-seite.svg") 14 24 14 24; }
-.panel-left .grouped-window-list-item-box:focus, .panel-left .grouped-window-list-item-box:focus:hover, .panel-left .window-list-item-box:focus, .panel-left .window-list-item-box:focus:hover { border-image: url("afloat/aktiv-seite.svg") 14 24 14 24; background-image: url("afloat/strich-vorn-links.svg"); }
+.panel-left .grouped-window-list-item-box:hover, .panel-left .window-list-item-box:hover { border-image: url("afloat/hover-seite.svg") 15 26 15 26; }
+.panel-left .grouped-window-list-item-box:focus, .panel-left .grouped-window-list-item-box:focus:hover, .panel-left .window-list-item-box:focus, .panel-left .window-list-item-box:focus:hover { border-image: url("afloat/aktiv-seite.svg") 15 26 15 26; background-image: url("afloat/strich-vorn-links.svg"); }
 .panel-right .grouped-window-list-item-box:active, .panel-right .grouped-window-list-item-box:checked, .panel-right .window-list-item-box:running { background-image: url("afloat/strich-offen-rechts.svg"); }
-.panel-right .grouped-window-list-item-box:hover, .panel-right .window-list-item-box:hover { border-image: url("afloat/hover-seite.svg") 14 24 14 24; }
-.panel-right .grouped-window-list-item-box:focus, .panel-right .grouped-window-list-item-box:focus:hover, .panel-right .window-list-item-box:focus, .panel-right .window-list-item-box:focus:hover { border-image: url("afloat/aktiv-seite.svg") 14 24 14 24; background-image: url("afloat/strich-vorn-rechts.svg"); }
-.panel-left .grouped-window-list-item-demands-attention, .panel-left .window-list-item-demands-attention, .panel-left .window-list-item-demands-attention-top, .panel-right .grouped-window-list-item-demands-attention, .panel-right .window-list-item-demands-attention, .panel-right .window-list-item-demands-attention-top { background-gradient-direction: none; background-color: transparent; border-image: url("afloat/ruf-seite.svg") 14 24 14 24; }
-.panel-left .grouped-window-list-item-box .progress, .panel-left .window-list-item-box .progress, .panel-right .grouped-window-list-item-box .progress, .panel-right .window-list-item-box .progress { background-color: transparent; border-radius: 0; border-image: url("afloat/fortschritt-seite.svg") 10 24 10 24; }
-.panel-left .workspace-button, .panel-left .workspace-button:hover, .panel-left .workspace-button:shaded, .panel-right .workspace-button, .panel-right .workspace-button:hover, .panel-right .workspace-button:shaded { margin: 1px 0; border-width: 0; background-color: transparent; border-image: url("afloat/hover-seite.svg") 10 24 10 24; }
-.panel-left .workspace-button:outlined, .panel-left .workspace-button:outlined:hover, .panel-right .workspace-button:outlined, .panel-right .workspace-button:outlined:hover { background-color: transparent; border-image: url("afloat/aktiv-seite.svg") 10 24 10 24; }
+.panel-right .grouped-window-list-item-box:hover, .panel-right .window-list-item-box:hover { border-image: url("afloat/hover-seite.svg") 15 26 15 26; }
+.panel-right .grouped-window-list-item-box:focus, .panel-right .grouped-window-list-item-box:focus:hover, .panel-right .window-list-item-box:focus, .panel-right .window-list-item-box:focus:hover { border-image: url("afloat/aktiv-seite.svg") 15 26 15 26; background-image: url("afloat/strich-vorn-rechts.svg"); }
+.panel-left .grouped-window-list-item-demands-attention, .panel-left .window-list-item-demands-attention, .panel-left .window-list-item-demands-attention-top, .panel-right .grouped-window-list-item-demands-attention, .panel-right .window-list-item-demands-attention, .panel-right .window-list-item-demands-attention-top { background-gradient-direction: none; background-color: transparent; border-image: url("afloat/ruf-seite.svg") 15 26 15 26; }
+.panel-left .grouped-window-list-item-box .progress, .panel-left .window-list-item-box .progress, .panel-right .grouped-window-list-item-box .progress, .panel-right .window-list-item-box .progress { background-color: transparent; border-radius: 0; border-image: url("afloat/fortschritt-seite.svg") 15 30 15 30; }
+.panel-left .workspace-button, .panel-left .workspace-button:hover, .panel-left .workspace-button:shaded, .panel-right .workspace-button, .panel-right .workspace-button:hover, .panel-right .workspace-button:shaded { margin: 1px 0; border-width: 0; background-color: transparent; border-image: url("afloat/hover-seite.svg") 15 26 15 26; }
+.panel-left .workspace-button:outlined, .panel-left .workspace-button:outlined:hover, .panel-right .workspace-button:outlined, .panel-right .workspace-button:outlined:hover { background-color: transparent; border-image: url("afloat/aktiv-seite.svg") 15 26 15 26; }
 .panel-left .workspace-graph, .panel-right .workspace-graph { padding-left: 14px; padding-right: 14px; }
 .panel-left .window-list-item-box, .panel-right .window-list-item-box { padding-left: 17px; padding-right: 17px; }
 .panel-left .window-list-item-box StLabel, .panel-right .window-list-item-box StLabel { color: transparent; }

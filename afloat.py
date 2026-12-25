@@ -72,6 +72,9 @@ class Look:
                     '@glanz': hx(hls(self.ah * 360, self.al + .17, min(1, self.as_ + .15))),
                     '@inhalt': '#ffffff' if self.hell else hx(hls(self.h, t[0], sat)),
                     '@rand': 'rgba(0,0,0,0.10)' if self.hell else 'rgba(255,255,255,0.08)'}
+        # Hervorhebung beim Zeigen und für das Angewählte: nur ein Hauch in Richtung Schriftfarbe
+        for k, anteil in (('@leise', .055), ('@ruhig', .1)):
+            self.css[k] = hx(misch(unhx(self.css['@bg']), unhx(self.css['@fg']), anteil))
 
     def fill(self, text):
         for k, v in self.css.items():      # @bg4, @bg3, @bg2 stehen vor @bg
@@ -129,10 +132,11 @@ def write_assets(folder, look):
     # Kacheln dehnen sich mit dem Knopf, der Strich liegt als eigenes Bild darüber und sitzt so immer genau in der Mitte
     # Deckend gemischt: Cinnamon lässt die gedehnten Bildteile leicht überlappen, durchsichtig gäbe das helle Streifen
     getoent = lambda anteil: hx(misch(unhx(c['@bg']), unhx(look.linie), anteil))
-    for name, farbe in (('hover', c['@bg2']), ('aktiv', c['@bg3']), ('ruf', getoent(.4)), ('fortschritt', getoent(.32))):
-        hoch = 36 if name == 'fortschritt' else 42      # der Fortschritt liegt obenauf und lässt den Strich frei
+    kacheln = (('hover', c['@leise']), ('aktiv', c['@ruhig']), ('ruf', getoent(.4)), ('fortschritt', getoent(.32)))
+    for name, farbe in kacheln:
+        hoch = 36 if name == 'fortschritt' else 40      # der Fortschritt liegt obenauf und lässt den Strich frei
         (folder / f'{name}.svg').write_text(svg.format(
-            40, 62, f'<rect y="10" width="40" height="{hoch}" rx="10" fill="{farbe}"/>'))
+            40, 62, f'<rect y="11" width="40" height="{hoch}" rx="14" fill="{farbe}"/>'))
     for name, w in (('offen', 10), ('vorn', 22)):
         (folder / f'strich-{name}.svg').write_text(svg.format(
             30, 62, f'<rect x="{15 - w / 2:g}" y="48" width="{w}" height="3" rx="1.500" fill="{look.linie}"/>'))
@@ -141,10 +145,10 @@ def write_assets(folder, look):
     # Dasselbe hochkant für Leisten links und rechts
     (folder / 'leiste-seite.svg').write_text(svg.format(
         62, 64, f'<rect x="8.500" y=".5" width="45" height="63" rx="15.500" fill="{c["@bg"]}" {rand}/>'))
-    for name, farbe in (('hover', c['@bg2']), ('aktiv', c['@bg3']), ('ruf', getoent(.4)), ('fortschritt', getoent(.32))):
+    for name, farbe in kacheln:
         x, breit = (16, 30) if name == 'fortschritt' else (10, 42)      # wieder: den Strich freilassen
         (folder / f'{name}-seite.svg').write_text(svg.format(
-            62, 40, f'<rect x="{x}" width="{breit}" height="40" rx="10" fill="{farbe}"/>'))
+            62, 40, f'<rect x="{x}" width="{breit}" height="40" rx="14" fill="{farbe}"/>'))
     for seite, x in (('links', 11), ('rechts', 48)):      # der Strich liegt am Bildschirmrand
         for name, h in (('offen', 10), ('vorn', 22)):
             (folder / f'strich-{name}-{seite}.svg').write_text(svg.format(
