@@ -1,7 +1,7 @@
 
 /* ===== Login: Namen bleiben auch auf hellen Bildern lesbar =====
-   Der Login gibt seinen Teilen keine Namen, daher der lange Pfad: 13 Ebenen tief liegen die nicht ausgewählten Namen,
-   12 Ebenen tief der ausgewählte. Passt er nach einem Update nicht mehr, sieht der Login nur wieder aus wie von Mint.
+   Der Login gibt seinen Teilen keine Namen, daher der lange Pfad: 14 Ebenen tief liegen die nicht ausgewählten Namen,
+   13 Ebenen tief der ausgewählte. Passt er nach einem Update nicht mehr, sieht der Login nur wieder aus wie von Mint.
    Größere Flächen hinter der Liste sind tabu, sie flackern beim Wechsel des Kontos. */
-window > * > * > * > * > * > * > * > * > * > * > * > * > * > label { background-color: rgba(16,20,26,0.5); border-radius: 10px; margin: 3px 0; padding: 0 10px; }
-window > * > * > * > * > * > * > * > * > * > * > * > * > label { padding: 0 8px; }
+window > * > * > * > * > * > * > * > * > * > * > * > * > * > * > label { background-color: rgba(16,20,26,0.5); border-radius: 10px; margin: 3px 0; padding: 0 10px; }
+window > * > * > * > * > * > * > * > * > * > * > * > * > * > label { padding: 0 8px; }
