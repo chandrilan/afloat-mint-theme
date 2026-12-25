@@ -1004,7 +1004,8 @@ def an(look, mode, wunsch):
     for h in HINWEISE:
         print('ACHTUNG:', h)
     print('Fertig. Falls etwas noch alt aussieht: Strg+Alt+Esc lädt Cinnamon neu (unter Wayland neu anmelden).')
-    print('Rückgängig: python3 afloat.py aus')
+    wer = f' --fuer {pwd.getpwuid(os.getuid()).pw_name}' if 'AFLOAT_KOPIE' in os.environ else ''
+    print(f'Rückgängig: ./uninstall.sh{wer}')
 
 
 def menue_wahl(wunsch):
@@ -1144,8 +1145,15 @@ def root_fuer(name, argumente):
             env.update(XDG_RUNTIME_DIR=str(bus), DBUS_SESSION_BUS_ADDRESS=f'unix:path={bus}/bus')
             start = []
         print(f'Benutzer {name}:')
-        return subprocess.run([*start, sys.executable, str(kopie / 'afloat.py'), *argumente], env=env, cwd='/',
-                              user=u.pw_uid, group=u.pw_gid, extra_groups=os.getgrouplist(name, u.pw_gid)).returncode
+        # Der kurzlebige Sitzungsbus meldet jeden Dienststart, das ist nur Rauschen. Echte Fehler bleiben sichtbar.
+        with open(Path(tmp) / 'meldungen', 'w+', errors='replace') as meldungen:
+            code = subprocess.run([*start, sys.executable, str(kopie / 'afloat.py'), *argumente], env=env, cwd='/', stderr=meldungen,
+                                  user=u.pw_uid, group=u.pw_gid, extra_groups=os.getgrouplist(name, u.pw_gid)).returncode
+            meldungen.seek(0)
+            for z in meldungen:
+                if not z.startswith(('dbus-daemon[', "A connection to the bus can't be made")):
+                    print(z, end='', file=sys.stderr)
+        return code
 
 
 def root_login(home, name):
