@@ -345,8 +345,9 @@ def mozilla_profile():
     for wurzel, vorlage in ((HOME / '.mozilla/firefox', fx), (HOME / '.config/mozilla/firefox', fx),
                             (HOME / '.var/app/org.mozilla.firefox/.mozilla/firefox', fx),
                             (HOME / '.var/app/org.mozilla.firefox/config/mozilla/firefox', fx),
-                            (HOME / '.thunderbird', tb),
-                            (HOME / '.var/app/org.mozilla.Thunderbird/.thunderbird', tb)):
+                            (HOME / '.thunderbird', tb), (HOME / '.config/thunderbird', tb),
+                            (HOME / '.var/app/org.mozilla.Thunderbird/.thunderbird', tb),
+                            (HOME / '.var/app/org.mozilla.Thunderbird/config/thunderbird', tb)):
         if not (wurzel / 'profiles.ini').exists():
             continue
         ini = configparser.RawConfigParser()
