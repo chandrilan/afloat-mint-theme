@@ -1,7 +1,10 @@
 
 /* ===== Login: Namen bleiben auch auf hellen Bildern lesbar =====
+   Ein Schatten an jeder Schrift, der immer greift, und dazu ein dunkles Schildchen hinter jedem Namen.
    Der Login gibt seinen Teilen keine Namen, daher der lange Pfad: 14 Ebenen tief liegen die nicht ausgewählten Namen,
-   13 Ebenen tief der ausgewählte. Passt er nach einem Update nicht mehr, sieht der Login nur wieder aus wie von Mint.
+   13 Ebenen tief der ausgewählte, je nach Fassung des Logins auch eine weniger.
    Größere Flächen hinter der Liste sind tabu, sie flackern beim Wechsel des Kontos. */
-window > * > * > * > * > * > * > * > * > * > * > * > * > * > * > label { background-color: rgba(16,20,26,0.5); border-radius: 10px; margin: 3px 0; padding: 0 10px; }
-window > * > * > * > * > * > * > * > * > * > * > * > * > * > label { padding: 0 8px; }
+window:not(.popup) label { text-shadow: 0 0 1px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.8), 0 1px 3px rgba(0,0,0,0.8), 0 1px 5px rgba(0,0,0,0.55); }
+window > * > * > * > * > * > * > * > * > * > * > * > * > label,
+window > * > * > * > * > * > * > * > * > * > * > * > * > * > label,
+window > * > * > * > * > * > * > * > * > * > * > * > * > * > * > label { background-color: rgba(16,20,26,0.75); border-radius: 10px; margin: 3px 0; padding: 0 10px; }

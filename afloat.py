@@ -294,12 +294,21 @@ def build_icons(look):
     return look.name
 
 
-def write_gtk3():
-    """Luft um den Text im Terminal. Das geht nur über die persönliche Datei."""
+def write_gtk3(look):
+    """Luft um den Text im Terminal und lesbare Namen auf dem Schreibtisch. Beides geht nur über die persönliche Datei."""
     if GTK3.exists() and MARKE not in GTK3.read_text():
+        HINWEISE.append(f'{GTK3} gibt es schon und bleibt unverändert, die Namen auf dem Schreibtisch damit auch.')
         return
     GTK3.parent.mkdir(parents=True, exist_ok=True)
-    GTK3.write_text(MARKE + '\nvte-terminal, terminal-window vte-terminal { padding: 12px 14px; }\n')
+    # Nemo bringt eigene Regeln mit, die jedes Theme überstimmen. Hinter ruhende Namen zeichnet es keine Fläche,
+    # deshalb weiße Schrift mit dichtem dunklem Rand: lesbar auf jedem Bild, auch wenn es später gewechselt wird.
+    item = '.nemo-desktop.nemo-canvas-item'
+    GTK3.write_text(MARKE + '\n'
+                    'vte-terminal, terminal-window vte-terminal { padding: 12px 14px; }\n'
+                    f'{item} {{ color: #ffffff; border-radius: 8px; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 3px #000, '
+                    '0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.6); }\n'
+                    f'{item}:hover {{ background-color: rgba(16,20,26,0.6); }}\n'
+                    f'{item}:selected, {item}:selected:hover {{ background-color: {look.css["@voll"]}; text-shadow: none; }}\n')
 
 
 TERMINAL = {
@@ -744,26 +753,6 @@ def waehle_bild(look, wunsch, erstes_mal):
     return bild
 
 
-def schreibtisch(look, bild):
-    """Namen auf dem Schreibtisch: dunkel auf hellen Bildern, weiß auf dunklen, jeweils mit weichem Gegenschein."""
-    try:
-        p = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(bild), 48, 48, False)
-        d, n, zeile = p.get_pixels(), p.get_n_channels(), p.get_rowstride()
-        summe = sum(.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2] for y in range(p.get_height())
-                    for i in range(y * zeile, y * zeile + p.get_width() * n, n))
-        hell = summe / (p.get_height() * p.get_width() * 255) > .6
-    except GLib.Error:
-        hell = look.hell
-    text, schein = (look.css['@fg'] if look.hell else '#1b1f2a', '255,255,255') if hell else ('#ffffff', '0,0,0')
-    css = (f'\n.nemo-desktop.nemo-canvas-item {{ color: {text}; '
-           f'text-shadow: 0 0 2px rgba({schein},0.7), 0 1px 3px rgba({schein},0.6), 0 0 6px rgba({schein},0.45); }}\n'
-           '.nemo-desktop.nemo-canvas-item:selected { color: #ffffff; text-shadow: none; }\n')
-    for f in ('gtk.css', 'gtk-dark.css'):
-        datei = THEMES / look.name / 'gtk-3.0' / f
-        if datei.exists():
-            datei.write_text(datei.read_text() + css)
-
-
 # Ordnerliste der Bildauswahl in den Systemeinstellungen
 ORDNERLISTE = HOME / '.config/cinnamon/backgrounds/user-folders.lst'
 
@@ -1026,8 +1015,7 @@ def an(look, mode, wunsch):
     (DATA / 'menue').write_text(look.menue)
     bilder_zeichnen(look)
     bild = waehle_bild(look, wunsch, erstes_mal)
-    wahlweise('Schrift auf dem Schreibtisch', schreibtisch, look, bild or aktuelles_bild())
-    write_gtk3()
+    write_gtk3(look)
     write_gtk4(look)
     wahlweise('Firefox und Thunderbird', write_mozilla, look)
     wahlweise('LibreOffice', write_libreoffice, look)

@@ -5,7 +5,9 @@
 .panel-bottom .panelLeft:ltr, .panel-top .panelLeft:ltr { padding-left: 8px; }
 .panel-bottom .panelRight:ltr, .panel-top .panelRight:ltr { padding-right: 10px; }
 .applet-box { padding: 0 8px; border-radius: 14px; }
-.panel-bottom .applet-box, .panel-top .applet-box { margin: 12px 1px; transition-duration: 180; }
+.panel-bottom .applet-box, .panel-top .applet-box { margin: 11px 1px; transition-duration: 180; }
+/* Menüknopf quadratisch: rund um das Symbol gleich viel Platz */
+.panel-bottom #menu-cinnamon-org-applet, .panel-top #menu-cinnamon-org-applet { padding: 0 5px; }
 .panel-bottom .applet-separator, .panel-top .applet-separator { padding: 12px 0; }
 .applet-cornerbar, .applet-cornerbar-box:hover > .applet-cornerbar { background-color: transparent; border: none; }
 .applet-box:hover { background-color: @leise; color: @fg; }
