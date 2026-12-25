@@ -211,8 +211,13 @@ def anlegen(ort, deutsch):
     for app in APPS:
         q, z = VORLAGEN / app / 'ui/notebookbar.ui', ziel(ort, app)
         if q.exists() and (not z.exists() or unveraendert(z)):
+            try:
+                neu = bauen(q, deutsch)
+            except Exception:
+                z.unlink(missing_ok=True)      # lieber die mitgelieferte Leiste als eine veraltete
+                raise
             z.parent.mkdir(parents=True, exist_ok=True)
-            z.write_text(bauen(q, deutsch))
+            z.write_text(neu)
 
 
 def entfernen(ort):

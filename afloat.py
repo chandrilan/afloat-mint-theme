@@ -415,7 +415,7 @@ LO_PFAD = ("/org.openoffice.Office.Paths/Paths/org.openoffice.Office.Paths:Named
 def lo_symbole(look, ort):
     """Eigener Symbolsatz. Ohne Vorlage "auto", das folgt hell und dunkel von selbst."""
     werte = {('/org.openoffice.Office.Common/Appearance', 'ApplicationAppearance'): '0', LO_STIL: 'auto'}
-    if ort == LO_ORTE[0] and symbole.quelle(look).exists():
+    if ort == LO_ORTE[0] and LO_SYMBOLE.exists():
         werte[LO_STIL] = 'afloat_svg'
         werte[LO_PFAD] = f'<it>{LO_SYMBOLE.parent.as_uri()}</it>'
     return werte
@@ -479,7 +479,7 @@ def write_libreoffice(look):
     orte = [o for o in LO_ORTE if o.exists()]
     if not orte:
         return
-    lo_symbole_zeichnen(look)
+    wahlweise('LibreOffice-Symbole', lo_symbole_zeichnen, look)
     if laeuft('soffice.bin'):
         HINWEISE.append('LibreOffice ist geöffnet und wurde deshalb ausgelassen. Bitte schließen und noch einmal ausführen.')
         return
@@ -521,7 +521,7 @@ def write_libreoffice(look):
             f.write_text(text)
         # Die beschriftete Registerleiste gehört zur ruhigen Ansicht und wird jedes Mal frisch erzeugt
         if alt['ansicht'] == 'ruhig' and ort == LO_ORTE[0]:
-            bueroleiste.anlegen(ort, os.environ.get('LANG', '').startswith('de'))
+            wahlweise('LibreOffice-Leiste', bueroleiste.anlegen, ort, os.environ.get('LANG', '').startswith('de'))
         else:
             bueroleiste.entfernen(ort)
 
@@ -957,6 +957,14 @@ def fehlende_pakete():
     return missing
 
 
+def wahlweise(was, tun, *args):
+    """Beiwerk darf scheitern, etwa nach einem großen Update des Programms. Der Rest wird trotzdem eingerichtet."""
+    try:
+        return tun(*args)
+    except Exception as e:
+        HINWEISE.append(f'{was}: ausgelassen, das ließ sich nicht anpassen ({type(e).__name__}: {e}).')
+
+
 def an(look, mode, wunsch):
     if not settings('org.cinnamon'):
         sys.exit('Das hier ist kein Cinnamon-Desktop. Nichts geändert.')
@@ -974,11 +982,11 @@ def an(look, mode, wunsch):
     (DATA / 'menue').write_text(look.menue)
     bilder_zeichnen(look)
     bild = waehle_bild(look, wunsch, erstes_mal)
-    schreibtisch(look, bild or aktuelles_bild())
+    wahlweise('Schrift auf dem Schreibtisch', schreibtisch, look, bild or aktuelles_bild())
     write_gtk3()
     write_gtk4(look)
-    write_mozilla(look)
-    write_libreoffice(look)
+    wahlweise('Firefox und Thunderbird', write_mozilla, look)
+    wahlweise('LibreOffice', write_libreoffice, look)
     b = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
     iface = 'org.cinnamon.desktop.interface'
     put(b, iface, 'gtk-theme', q(look.name))
@@ -998,10 +1006,10 @@ def an(look, mode, wunsch):
     # Nemo: mehr Ruhe, die Menüzeile erscheint mit der Alt-Taste
     put(b, 'org.nemo.window-state', 'start-with-menu-bar', 'false', einmal=True)
     put(b, 'org.nemo.window-state', 'sidebar-width', '210', einmal=True)
-    effekte(b, EFFEKTE)
-    spices()
+    wahlweise('Fenster-Animationen', effekte, b, EFFEKTE)
+    wahlweise('Einstellungen der Erweiterungen', spices)
     if icons == look.name:
-        menue_symbol(b, f'afloat-{look.menue}-symbolic')
+        wahlweise('Symbol des Startmenüs', menue_symbol, b, f'afloat-{look.menue}-symbolic')
     for k, v in (('desktop-effects', 'true'), ('desktop-effects-on-menus', 'true'), ('desktop-effects-on-dialogs', 'true'),
                  ('desktop-effects-map', q('traditional')), ('desktop-effects-close', q('traditional')),
                  ('desktop-effects-minimize', q('traditional')), ('desktop-effects-change-size', 'true'),
