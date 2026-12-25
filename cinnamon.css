@@ -5,7 +5,7 @@
 .panel-bottom .panelLeft:ltr, .panel-top .panelLeft:ltr { padding-left: 8px; }
 .panel-bottom .panelRight:ltr, .panel-top .panelRight:ltr { padding-right: 10px; }
 .applet-box { padding: 0 8px; border-radius: 10px; }
-.panel-bottom .applet-box, .panel-top .applet-box { margin: 12px 1px; transition-duration: 180ms; }
+.panel-bottom .applet-box, .panel-top .applet-box { margin: 12px 1px; transition-duration: 180; }
 .panel-bottom .applet-separator, .panel-top .applet-separator { padding: 12px 0; }
 .applet-cornerbar, .applet-cornerbar-box:hover > .applet-cornerbar { background-color: transparent; border: none; }
 .applet-box:hover, .applet-box:checked { background-color: @bg3; color: @fg; }
@@ -52,6 +52,6 @@
 .grouped-window-list-item-demands-attention { background-gradient-direction: none; background-gradient-start: transparent; background-gradient-end: transparent; background-color: transparent; }
 .grouped-window-list-item-box.bottom.grouped-window-list-item-demands-attention { border-image: url("afloat/ruf.svg") 24 14 24 14; }
 .grouped-window-list-item-box.top.grouped-window-list-item-demands-attention { border-image: url("afloat/ruf.svg") 24 14 24 14; }
-.menu-application-button, .menu-category-button, .appmenu-application-button, .appmenu-category-button, .appmenu-sidebar-button, .appmenu-system-button, .popup-menu-item { transition-duration: 150ms; }
+.menu-application-button, .menu-application-button-selected, .menu-application-button:hover, .menu-application-button-greyed, .menu-category-button, .menu-category-button-selected, .menu-category-button:hover, .menu-category-button-greyed, .appmenu-application-button, .appmenu-application-button-selected, .appmenu-application-button:hover, .appmenu-application-button-greyed, .appmenu-category-button, .appmenu-category-button-selected, .appmenu-category-button:hover, .appmenu-category-button-greyed, .appmenu-sidebar-button, .appmenu-sidebar-button:hover, .appmenu-system-button, .appmenu-system-button:hover, .appmenu-sidebar .appmenu-system-button-shutdown, .appmenu-sidebar .appmenu-system-button-shutdown:hover, .popup-menu-item, .popup-menu-item:active { transition-duration: 200; }
 .dialog, .modal-dialog, .prompt-dialog, .run-dialog { border-radius: 20px; background-color: @bg; border: 1px solid @rand; box-shadow: 0 10px 34px rgba(0,0,0,0.45); }
-.dialog-button, .modal-dialog-button { border-radius: 12px; transition-duration: 150ms; }
+.dialog-button, .modal-dialog-button { border-radius: 12px; transition-duration: 150; }

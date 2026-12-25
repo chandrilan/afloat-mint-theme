@@ -4,7 +4,7 @@
 
 Ein ruhiger, moderner Look für Linux Mint mit Cinnamon: schwebende Leiste, runde Ecken, hell oder dunkel, sechs Farben. Erweiterungen sind nicht nötig.
 
-*A calm, modern look for Linux Mint (Cinnamon): floating panel, rounded corners, light and dark, six accent colours. No extensions.*
+*A calm, modern look for Linux Mint (Cinnamon): floating panel, rounded corners, light and dark, six accent colours. Extensions are optional.*
 
 ![Dunkel, blau](images/dunkel-blau.png)
 ![Hell, blau](images/hell-blau.png)
@@ -33,9 +33,14 @@ Fehlende Pakete (Papirus-Icons, Inter, JetBrains Mono) installiert das Skript na
 | `--farbe` | `blau`, `violett`, `rosa`, `koralle`, `gruen`, `tuerkis` |
 | `--apps` | `mitte`, `links`, `alles-mitte` (Menü ebenfalls mittig) |
 | `--menue` | Symbol des Startmenüs: `kacheln`, `punkte`, `linien`, `ring`, `fenster`, `huegel` |
-| `--bild` | `huegel`, `berge`, `verlauf`, `bogen`, `behalten` oder der Pfad zu einem eigenen Bild |
+| `--bild` | `huegel`, `berge`, `verlauf`, `bogen`, `see`, `wald`, `polarlicht`, `duenen`, `wellen`, `papier`, `horizont`, `behalten` oder der Pfad zu einem eigenen Bild |
+| `--libreoffice` | `ruhig` (aufgeräumt, Standard), `voll` |
+| `--effekte` | `an`: Fenster-Animationen und runde Ecken unten, siehe unten. `aus` schaltet sie ab |
+| `--fuer` | Name eines anderen Benutzers, für den das gelten soll |
 
-Die Motive passen sich Modus und Farbe an. Ein selbst gewähltes Hintergrundbild bleibt beim Farbwechsel erhalten.
+![Hintergrundbilder](images/hintergruende.jpg)
+
+Die Motive passen sich Modus und Farbe an und stehen auch in den Systemeinstellungen unter Hintergründe, im Ordner „Afloat“. Ein selbst gewähltes Hintergrundbild bleibt beim Farbwechsel erhalten.
 
 ```bash
 ./install.sh --modus hell --farbe gruen
@@ -43,7 +48,8 @@ Die Motive passen sich Modus und Farbe an. Ein selbst gewähltes Hintergrundbild
 
 ## Programme
 
-- **LibreOffice** bekommt klare, einfarbige Symbole, die in hell und dunkel gut lesbar sind. Dafür muss es beim Einrichten geschlossen sein.
+- **LibreOffice** bekommt farbige Symbole, die hell und dunkel von selbst folgen, und eine aufgeräumte Ansicht: größere Symbole, keine Seitenleiste, keine Eckmarken auf der Seite. Dafür muss es beim Einrichten geschlossen sein. Das Lineal lässt sich mit Strg+Umschalt+R ausblenden.
+- **Nemo** bekommt eigene Ordnersymbole und mehr Luft. Die Menüzeile erscheint mit der Alt-Taste.
 - **Terminal**: Velocitty und das GNOME-Terminal bekommen passende Farben für hell und dunkel.
 - **Mint-Programme** übernehmen den Look von selbst.
 - **Firefox und Thunderbird** bekommen eine Farbdatei in jedes Profil. Nach dem ersten Einschalten einmal neu starten. Kam ein Profil erst später dazu, `./install.sh` noch einmal ausführen.
@@ -58,11 +64,23 @@ python3 afloat.py login
 python3 afloat.py login-aus
 ```
 
-Jeder Benutzer sieht im Login sein eigenes Hintergrundbild. Dafür richtet einer den Login ein, danach führt jeder andere Benutzer einmal `./install.sh` aus. Hell oder dunkel und die Farbe des Anmeldefelds gelten für alle gemeinsam.
+Jeder Benutzer mit Afloat sieht im Login sein eigenes Hintergrundbild. Hell oder dunkel und die Farbe des Anmeldefelds gelten für alle gemeinsam.
 
-## Runde Ecken unten
+## Für andere Benutzer
 
-Ein Theme kann nur die oberen Fensterecken zuverlässig runden. Für die unteren gibt es die Erweiterung **Rounded Corners** (Systemeinstellungen, Erweiterungen). Ist sie installiert, stimmt Afloat sie beim ersten Einschalten auf den Look ab. Wurde sie erst später installiert, `./install.sh` noch einmal ausführen.
+```bash
+./install.sh --fuer anna --modus hell --farbe rosa --bild see
+```
+
+Zurück geht es mit `./uninstall.sh --fuer anna`.
+
+## Animationen und runde Ecken unten
+
+```bash
+./install.sh --effekte an
+```
+
+Das lädt zwei Erweiterungen von [cinnamon-spices.linuxmint.com](https://cinnamon-spices.linuxmint.com/extensions), der offiziellen Seite von Mint, und stellt sie passend ein: **Burn My Windows** (Fenster gleiten beim Minimieren in die Leiste und schweben beim Öffnen ein) und **Rounded Corners** (runde Fensterecken auch unten). Schon installierte werden nur eingestellt. Ohne diese Option lädt Afloat keine Erweiterungen.
 
 ## Ausschalten
 

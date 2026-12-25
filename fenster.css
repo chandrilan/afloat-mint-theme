@@ -5,3 +5,17 @@ decoration, .titlebar, headerbar, window.csd > .titlebar { border-radius: 12px 1
 scrolledwindow undershoot.top, scrolledwindow undershoot.bottom, scrolledwindow undershoot.left, scrolledwindow undershoot.right { background-image: none; }
 notebook > header > tabs > tab:checked { box-shadow: inset 0 -3px @linie; }
 button.flat:checked, toolbutton > button:checked, toolbar button:checked { border-color: transparent; }
+
+/* ===== Nemo ===== */
+.nemo-window .places-treeview { -GtkTreeView-vertical-separator: 14; -GtkTreeView-horizontal-separator: 8; }
+.nemo-window .sidebar, .nemo-window .sidebar .view, .nemo-window .sidebar row { background-color: @bg2; }
+.nemo-window .sidebar .view:selected, .nemo-window .sidebar .view.cell:selected { background-color: @bg4; color: @fg; border-radius: 9px; }
+.nemo-window .places-treeview .view.cell:hover { background-color: @bg3; border-radius: 9px; }
+.nemo-window grid > paned > separator { background-image: none; background-color: @bg2; min-width: 1px; }
+.nemo-window .nemo-window-pane .view:not(:selected) { background-color: @inhalt; }
+.nemo-window toolbar, .nemo-window .toolbar, .nemo-window .primary-toolbar { padding: 7px 8px; background-color: @bg2; background-image: none; border: none; box-shadow: none; }
+.nemo-window .toolbar button, .nemo-window toolbar button { border-radius: 10px; min-height: 28px; min-width: 28px; }
+.nemo-window .path-bar button, .nemo-window .linked.path-bar button { border: none; border-radius: 10px; background-image: none; background-color: transparent; box-shadow: none; padding: 2px 10px; }
+.nemo-window .path-bar button:hover { background-color: @bg3; }
+.nemo-window .path-bar button:checked { background-color: @bg4; font-weight: 600; }
+.nemo-window statusbar, .nemo-window .statusbar { border: none; background-color: transparent; }

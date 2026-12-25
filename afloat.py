@@ -12,11 +12,14 @@
 Das Theme wird aus dem installierten Mint-Y-Dark erzeugt. Nach einem
 Mint-Upgrade einfach "an" noch einmal ausführen.
 """
-import argparse, colorsys, configparser, json, os, pwd, random, re, shutil, subprocess, sys
+import argparse, colorsys, configparser, io, json, os, pwd, re, shutil, subprocess, sys, tempfile, urllib.request, zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import gi
 gi.require_version('Gio', '2.0')
 from gi.repository import Gio, GLib
+sys.dont_write_bytecode = True
+from bilder import MOTIVE, hls, hx, unhx, zeichnen
 
 NAME = 'Afloat'
 HERE = Path(__file__).resolve().parent
@@ -26,6 +29,7 @@ GTK3 = HOME / '.config/gtk-3.0/gtk.css'
 GTK4 = HOME / '.config/gtk-4.0/gtk.css'
 MARKE = '/* von Afloat angelegt */'
 ZEILE = '// Afloat'
+HINWEISE = []
 PREFS = {'firefox.css': {'toolkit.legacyUserProfileCustomizations.stylesheets': 'true',
                          'browser.tabs.inTitlebar': '1'},      # Tabs in der Titelzeile
          'thunderbird.css': {'toolkit.legacyUserProfileCustomizations.stylesheets': 'true'}}
@@ -47,18 +51,6 @@ FARBEN = {
     'gruen':    (160, .20, '#2f7d57', '#8fdcae', 'teal'),
     'tuerkis':  (194, .24, '#1f7a8c', '#86d3e0', 'cyan'),
 }
-
-
-def hls(h, l, s):
-    return tuple(round(c * 255) for c in colorsys.hls_to_rgb((h % 360) / 360, max(0, min(1, l)), max(0, min(1, s))))
-
-
-def hx(c):
-    return '#%02x%02x%02x' % tuple(c)
-
-
-def unhx(v):
-    return tuple(int(v[i:i + 2], 16) for i in (1, 3, 5))
 
 
 class Look:
@@ -195,6 +187,41 @@ def build_theme(look):
         print(f'Hinweis: {skipped} kleine Grafiken behalten Mints Originalfarbe.')
 
 
+# Zeichen auf den Ordnern, gezeichnet um den Punkt 0,0
+ZEICHEN = {
+    '': '',
+    'text': '<path d="M-8-6H8M-8 0H8M-8 6H2"/>',
+    'runter': '<path d="M0-9V5M-6-1L0 5 6-1M-8 9H8"/>',
+    'note': '<path d="M-4 6V-7L7-9V4"/><circle cx="-6.500" cy="6" r="2.500"/><circle cx="4.500" cy="4" r="2.500"/>',
+    'bild': '<rect x="-10" y="-8" width="20" height="16" rx="3"/><path d="M-9 5L-3-1 2 4 5 1 9 5"/><circle cx="4" cy="-3.500" r="1"/>',
+    'film': '<path d="M-5-8L8 0-5 8Z"/>',
+    'schirm': '<rect x="-10" y="-9" width="20" height="13" rx="2.500"/><path d="M-4 9H4M0 4V9"/>',
+    'haus': '<path d="M-9 0L0-8 9 0M-6-2V8H6V-2"/>',
+    'leute': '<circle cx="0" cy="-4" r="4"/><path d="M-8 9C-8 1 8 1 8 9"/>',
+    'vorlage': '<path d="M-6-9H2L7-4V9H-6ZM2-9V-4H7"/>',
+    'code': '<path d="M-5-6L-11 0-5 6M5-6L11 0 5 6"/>',
+    'netz': '<circle r="9"/><path d="M-9 0H9M0-9C-5-4-5 4 0 9M0-9C5-4 5 4 0 9"/>',
+    'uhr': '<circle r="9"/><path d="M0-5V0L4 3"/>',
+    'stern': '<path d="M0-9L2.700-3 9-2.400 4.300 1.900 5.700 8.300 0 5-5.700 8.300-4.300 1.900-9-2.400-2.700-3Z"/>',
+}
+ORDNER = {'folder': '', 'folder-open': '', 'folder-drag-accept': '', 'user-home': 'haus', 'user-desktop': 'schirm',
+          'folder-recent': 'uhr', 'folder-favorites': 'stern', 'folder-home': 'haus', 'folder-desktop': 'schirm',
+          **{f'folder-{n}{o}': z for o in ('', '-open') for n, z in (
+              ('documents', 'text'), ('download', 'runter'), ('downloads', 'runter'), ('music', 'note'), ('pictures', 'bild'),
+              ('photo', 'bild'), ('video', 'film'), ('videos', 'film'), ('publicshare', 'leute'), ('public', 'leute'),
+              ('templates', 'vorlage'), ('remote', 'netz'), ('network', 'netz'), ('code', 'code'), ('development', 'code'),
+              ('projects', 'code'), ('script', 'code'))}}
+
+
+def ordner_symbole(look, ziel):
+    """Eigene Ordner im Stil des Dateien-Symbols, ab 28 Pixeln mit Zeichen darauf."""
+    form = look.fill((HERE / 'ordner.svg').read_text())
+    for groesse in ('gross', 'klein'):
+        (ziel / groesse / 'places').mkdir(parents=True)
+        for name, z in ORDNER.items():
+            (ziel / groesse / 'places' / f'{name}.svg').write_text(form.replace('ZEICHEN', ZEICHEN[z] if groesse == 'gross' else ''))
+
+
 def build_icons(look):
     """Kleines Icon-Set: Papirus, nur mit Ordnern in der gewählten Farbe."""
     base = 'Papirus-Light' if look.hell else 'Papirus-Dark'
@@ -211,19 +238,24 @@ def build_icons(look):
         out = ziel / f'{size}x{size}/places'
         out.mkdir(parents=True)
         for f in found:
-            (out / f.name.replace(f'-{look.ordner}', '', 1)).symlink_to(f)
+            name = f.name.replace(f'-{look.ordner}', '', 1)
+            if name[:-4] not in ORDNER:
+                (out / name).symlink_to(f)
         dirs.append(size)
     if not dirs:
         return base
     (ziel / 'scalable/apps').mkdir(parents=True)
+    ordner_symbole(look, ziel)
     shutil.copyfile(HERE / f'menue/{look.menue}.svg', ziel / f'scalable/apps/afloat-{look.menue}-symbolic.svg')
     datei = look.fill((HERE / 'dateien.svg').read_text())
     for name in ('system-file-manager', 'nemo', 'file-manager'):
         (ziel / f'scalable/apps/{name}.svg').write_text(datei)
     (ziel / '.afloat').write_text(base)
     text = f'[Icon Theme]\nName={look.name}\nInherits={base},Papirus,mint-y,hicolor\n'
-    text += 'Directories=' + ','.join(f'{s}x{s}/places' for s in dirs) + ',scalable/apps\n'
+    text += 'Directories=' + ','.join(f'{s}x{s}/places' for s in dirs) + ',scalable/apps,gross/places,klein/places\n'
     text += '\n[scalable/apps]\nContext=Applications\nSize=16\nMinSize=8\nMaxSize=512\nType=Scalable\n'
+    text += '\n[gross/places]\nContext=Places\nSize=64\nMinSize=28\nMaxSize=512\nType=Scalable\n'
+    text += '\n[klein/places]\nContext=Places\nSize=16\nMinSize=8\nMaxSize=27\nType=Scalable\n'
     for s in dirs:
         text += f'\n[{s}x{s}/places]\nContext=Places\nSize={s}\n'
         text += 'Type=Scalable\nMinSize=64\nMaxSize=512\n' if s == 64 else 'Type=Fixed\n'
@@ -363,9 +395,36 @@ LO_LEER = ('<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http:/
            'xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n</oor:items>\n')
 
 
-def lo_werte(look):
-    return {('/org.openoffice.Office.Common/Misc', 'SymbolStyle'): 'sifr' if look.hell else 'sifr_dark',
+LO_WUNSCH = EFFEKTE = None
+# Das Symbolset "auto" folgt hell und dunkel von selbst (Colibre, farbig)
+LO_IMMER = {('/org.openoffice.Office.Common/Misc', 'SymbolStyle'): 'auto',
             ('/org.openoffice.Office.Common/Appearance', 'ApplicationAppearance'): '0'}
+LO_LEISTEN = ('swriter', 'scalc', 'simpress', 'sdraw')
+
+
+def lo_ruhig():
+    """Aufgeräumte Ansicht: größere Symbole, keine Eckmarken auf der Seite. Die Seitenleiste folgt in lo_leiste."""
+    return {('/org.openoffice.Office.Common/Misc', 'NotebookbarIconSize'): '3',
+            ('/org.openoffice.Office.Writer/Content/Display', 'TextBoundaries'): 'false',
+            ('/org.openoffice.Office.Writer/Content/Display', 'ShowBoundaries'): 'false'}
+
+
+def lo_item(pfad, name, wert):
+    return f'<item oor:path="{pfad}"><prop oor:name="{name}" oor:op="fuse"><value>{wert}</value></prop></item>\n'
+
+
+def lo_leiste(app):
+    return (f'<item oor:path="/org.openoffice.Office.Views/Windows"><node oor:name="{app}/10336" oor:op="fuse">'
+            '<prop oor:name="Visible" oor:op="fuse"><value>false</value></prop></node></item>\n')
+
+
+def lo_leiste_weg(text):
+    """Seitenleiste wieder einblenden, egal ob LibreOffice den Eintrag inzwischen umgeschrieben hat."""
+    for app in LO_LEISTEN:
+        text = text.replace(lo_leiste(app), '')
+    zeilen = text.splitlines(True)
+    return ''.join(re.sub(r'<prop oor:name="Visible"[^>]*><value>false</value></prop>', '', z)
+                   if '/10336' in z else z for z in zeilen)
 
 
 def lo_suche(text, pfad, name):
@@ -390,19 +449,38 @@ def write_libreoffice(look):
     if not orte:
         return
     if laeuft('soffice.bin'):
-        print('Hinweis: LibreOffice ist geöffnet. Bitte schließen und ./install.sh noch einmal ausführen.')
+        HINWEISE.append('LibreOffice ist geöffnet und wurde deshalb ausgelassen. Bitte schließen und noch einmal ausführen.')
         return
     merker = DATA / 'libreoffice.json'
     alle = json.loads(merker.read_text()) if merker.exists() else {}
-    werte = lo_werte(look)
     for ort in orte:
         f = ort / 'registrymodifications.xcu'
         text = f.read_text() if f.exists() else ''
-        if str(ort) not in alle:
-            alle[str(ort)] = {'neu': not f.exists(), 'werte': [[*k, lo_suche(text, *k)] for k in werte]}
-            merker.write_text(json.dumps(alle))
-        lo_schreiben(ort, {k: f'<item oor:path="{k[0]}"><prop oor:name="{k[1]}" oor:op="fuse"><value>{v}</value></prop></item>\n'
-                           for k, v in werte.items()})
+        alt = alle.setdefault(str(ort), {'neu': not f.exists(), 'werte': []})
+        bekannt = {(p, n): z for p, n, z in alt['werte']}
+        erst = 'ansicht' not in alt      # die Ansicht nur beim ersten Mal oder auf Wunsch
+        ansicht = LO_WUNSCH or ('ruhig' if erst else None)
+        werte = dict(LO_IMMER)
+        if ansicht == 'ruhig':
+            werte.update(lo_ruhig())
+        for k in werte:
+            if k not in bekannt:
+                alt['werte'].append([*k, lo_suche(text, *k)])
+        if ansicht:
+            alt['ansicht'] = ansicht
+        merker.write_text(json.dumps(alle))
+        neu = {k: lo_item(*k, v) for k, v in werte.items()}
+        if ansicht == 'voll':
+            neu.update({(p, n): z for p, n, z in alt['werte'] if (p, n) not in LO_IMMER})
+        lo_schreiben(ort, neu)
+        if ansicht:
+            text = lo_leiste_weg(f.read_text()) if ansicht == 'voll' or 'leiste' in alt else f.read_text()
+            if ansicht == 'ruhig':
+                apps = [x for x in LO_LEISTEN if not re.search(x + r"/10336.*?Visible\"[^>]*><value>false", text)]
+                alt['leiste'] = apps
+                merker.write_text(json.dumps(alle))
+                text = text.replace('</oor:items>', ''.join(map(lo_leiste, apps)) + '</oor:items>')
+            f.write_text(text)
 
 
 def remove_libreoffice():
@@ -410,13 +488,15 @@ def remove_libreoffice():
     if not merker.exists():
         return
     if laeuft('soffice.bin'):
-        print('Hinweis: LibreOffice ist geöffnet, dort bleiben die Symbole von Afloat eingestellt.')
+        print('Hinweis: LibreOffice ist geöffnet, dort bleiben die Einstellungen von Afloat bestehen.')
         return
     for ort, alt in json.loads(merker.read_text()).items():
         ort = Path(ort)
         if ort.exists():
             lo_schreiben(ort, {(p, n): z for p, n, z in alt['werte']})
             f = ort / 'registrymodifications.xcu'
+            if alt.get('ansicht') == 'ruhig':
+                f.write_text(lo_leiste_weg(f.read_text()))
             if alt['neu'] and f.read_text() == LO_LEER:
                 f.unlink()
 
@@ -434,96 +514,6 @@ def remove_mozilla():
         prefs_zurueck(ort)
 
 
-MOTIVE = ('huegel', 'berge', 'verlauf', 'bogen')
-
-
-def build_wallpaper(look, motiv):
-    gi.require_version('GdkPixbuf', '2.0')
-    from gi.repository import GdkPixbuf
-    h = look.h
-    if look.hell:
-        sky = [hls(h, .84, .45), hls(h + 8, .92, .5), (250, 222, 200)]
-        hills = [hls(h, l, s) for l, s in ((.80, .36), (.71, .34), (.62, .32), (.54, .30))]
-        sun = '#fffaf0'
-    else:
-        k = .37 if look.farbe == 'blau' else .28
-        sky = [hls(h, .16, k), hls(h, .38, k * .8), (224, 165, 143)]
-        hills = [hls(h, l, k * f) for l, f in ((.44, .65), (.31, .85), (.255, .95), (.22, 1))]
-        sun = '#f6d2b0'
-    licht = .45 if look.hell else .20
-
-    def heller(c, anteil):
-        ziel = unhx(sun)
-        return [round(a + (z - a) * anteil) for a, z in zip(c, ziel)]
-    def verlauf(name, *stopps, art='linearGradient', lage='x2="0" y2="1"'):
-        return (f'<{art} id="{name}" {lage}>' + ''.join(
-            f'<stop offset="{o}" stop-color="{c if isinstance(c, str) else hx(c)}" stop-opacity="{a}"/>'
-            for o, c, a in stopps) + f'</{art}>')
-
-    def tiefer(c):
-        return heller(c, .22) if look.hell else [round(v * .80) for v in c]
-
-    fest = 'gradientUnits="userSpaceOnUse"'
-    defs = verlauf('s', *((n * .36, c, 1) for n, c in enumerate(sky)))
-    defs += verlauf('g', (0, sun, .55 if look.hell else .42), (.35, sun, .14), (1, sun, 0),
-                    art='radialGradient', lage=f'cx="1130" cy="430" r="620" {fest}')
-    himmel = '<rect width="1600" height="1000" fill="url(#s)"/><rect width="1600" height="1000" fill="url(#g)"/>'
-    sonne = f'<ellipse cx="1130" cy="430" rx="70" ry="77.8" fill="{sun}"/>'
-    bild = ''
-    if motiv in ('huegel', 'berge'):
-        if motiv == 'huegel':
-            d = ['M0 600C220 470 380 560 560 520S900 420 1100 530 1420 480 1600 540V1000H0Z',
-                 'M0 700C260 590 420 700 680 640S1080 570 1260 660 1500 640 1600 610V1000H0Z',
-                 'M0 790C200 740 480 800 740 750S1180 760 1600 730V1000H0Z',
-                 'M0 880C360 820 640 910 960 860S1400 850 1600 880V1000H0Z']
-            hoehen = (450, 590, 740, 850)
-        else:
-            wuerfel = random.Random(27)
-            d, hoehen = [], (470, 600, 725, 840)
-            for n, y in enumerate(hoehen):
-                punkte = [y + wuerfel.uniform(-1, 1) * (120 - 18 * n) for _ in range(5)]
-                rau = (62 - 9 * n)
-                for _ in range(6):         # Grat Schritt für Schritt verfeinern
-                    fein = []
-                    for a, z in zip(punkte, punkte[1:]):
-                        fein += [a, (a + z) / 2 + wuerfel.uniform(-rau, rau)]
-                    punkte, rau = fein + [punkte[-1]], rau * .5
-                w = 1600 / (len(punkte) - 1)
-                d.append('M0 1000' + ''.join(f'L{m * w:.1f} {v:.1f}' for m, v in enumerate(punkte)) + 'V1000Z')
-        for n, (c, y, weg) in enumerate(zip(hills, hoehen, d)):
-            defs += verlauf(f'h{n}', (0, heller(c, licht - n * .05), 1), (.45, c, 1), (1, tiefer(c), 1),
-                            lage=f'{fest} x1="1130" y1="{y}" x2="820" y2="{y + 330}"')
-            bild += f'<path fill="url(#h{n})" d="{weg}"/>'
-        bild = himmel + sonne + bild
-    elif motiv == 'verlauf':
-        akzent = hls(h, .80, .75) if look.hell else unhx(look.voll)
-        grund = hls(h, .92, .5) if look.hell else hls(h, .13, look.s + .1)
-        flecken = ((250, 150, 900, akzent, .75), (1450, 900, 950, akzent, .55), (1250, 120, 620, sun, .40),
-                   (520, 960, 760, hls(h + 28, .84 if look.hell else .36, .5), .70))
-        bild = f'<rect width="1600" height="1000" fill="{hx(grund)}"/>'
-        for n, (x, y, r, c, a) in enumerate(flecken):
-            defs += verlauf(f'f{n}', (0, c, a), (.5, c, a * .42), (1, c, 0),
-                            art='radialGradient', lage=f'cx="{x}" cy="{y}" r="{r}" {fest}')
-            bild += f'<rect width="1600" height="1000" fill="url(#f{n})"/>'
-    else:                                  # bogen
-        bild = himmel
-        warm = unhx(sun) if look.hell else (214, 140, 132)
-        stufen = [[round(a + (z - a) * t) for a, z in zip(hills[3], warm)] for t in (0, .10, .22, .38, .62, 1)]
-        for n, c in enumerate(stufen):
-            r = 900 - n * 138
-            defs += verlauf(f'b{n}', (0, heller(c, .14), 1), (1, tiefer(c), 1),
-                            lage=f'{fest} x1="1130" y1="{1000 - r}" x2="800" y2="1000"')
-            bild += f'<ellipse cx="1130" cy="1010" rx="{r * .92:.0f}" ry="{r}" fill="url(#b{n})"/>'
-    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 1600 1000" '
-           f'preserveAspectRatio="none"><defs>{defs}</defs>{bild}</svg>')
-    ld = GdkPixbuf.PixbufLoader.new_with_type('svg')
-    ld.write(svg.encode())
-    ld.close()
-    ziel = DATA / f'{look.name}-{motiv}.png'
-    ld.get_pixbuf().savev(str(ziel), 'png', [], [])
-    return ziel
-
-
 # ---------- Einstellungen ----------
 def settings(schema, path=None):
     s = Gio.SettingsSchemaSource.get_default().lookup(schema, True)
@@ -538,12 +528,14 @@ def sichern(backup):
     neu.replace(BACKUP)
 
 
-def put(backup, schema, key, value, path=None):
+def put(backup, schema, key, value, path=None, einmal=False):
     """Setzt einen Wert und merkt sich den alten. Unbekannte Schlüssel werden übersprungen."""
     s = settings(schema, path)
     if not s or not s.props.settings_schema.has_key(key):
         return
     ident = f'{schema}|{path or ""}|{key}'
+    if einmal and ident in backup:
+        return
     if ident not in backup:
         old = s.get_user_value(key)
         backup[ident] = old.print_(True) if old else None
@@ -581,45 +573,140 @@ def applets(mode):
     return main.replace('panel', ''), [':'.join(r) for r in rows]
 
 
-def waehle_bild(look, wunsch, erstes_mal):
-    """Gibt das zu setzende Bild zurück, oder None, wenn das jetzige bleiben soll."""
-    merker = DATA / 'motiv'
+def aktuelles_bild():
+    """Cinnamon 6.8 leert picture-uri beim Start und führt nur noch die Liste je Bildschirm."""
     s = settings('org.cinnamon.desktop.background')
-    jetzt = Gio.File.new_for_uri(s.get_string('picture-uri')).get_path() or ''
-    if not wunsch:
-        p = Path(jetzt)
-        eigenes = not erstes_mal and (p.parent not in (DATA, mein_loginordner()) or p.name.startswith(EIGENES))
-        wunsch = 'behalten' if eigenes else merker.read_text() if merker.exists() else 'huegel'
-    if wunsch == 'behalten':
-        bild, aktiv = None, Path(jetzt)
-    elif wunsch in MOTIVE:
-        bild = aktiv = build_wallpaper(look, wunsch)
-        merker.write_text(wunsch)
-    else:
-        bild = aktiv = Path(wunsch).expanduser().resolve()
-    if aktiv.parent == mein_loginordner() and not aktiv.is_file():
-        bild = aktiv = build_wallpaper(look, 'huegel')
-    (DATA / 'login-bild').write_text(str(aktiv))
-    lesbar = login_kopie(aktiv)
-    return (lesbar, aktiv) if lesbar else (bild, aktiv)
+    uris = []
+    if s.props.settings_schema.has_key('picture-uri-list'):
+        uris = [e.get('picture-uri', '') for e in s.get_value('picture-uri-list').unpack()]
+    for uri in (*uris, s.get_string('picture-uri')):
+        pfad = Gio.File.new_for_uri(uri).get_path() if uri else None
+        if pfad:
+            return Path(pfad)
+    return None
+
+
+def motiv_von(bild):
+    """huegel, see, ... wenn es ein Bild von Afloat ist, sonst None."""
+    m = re.fullmatch(NAME + r'-(?:Dunkel|Hell)-[A-Z][a-z]+-([a-z]+)\.png', bild.name) if bild else None
+    return m[1] if m and m[1] in MOTIVE else None
 
 
 def mein_loginordner():
     return LOGINBILDER / pwd.getpwuid(os.getuid()).pw_name
 
 
-def login_kopie(bild):
-    """Der Login darf nicht in den Benutzerordner schauen. Ist er eingerichtet, liegt das Bild deshalb dort als Kopie."""
+def bilder_ordner():
+    """Der Login darf nicht in den Benutzerordner schauen. Ist er eingerichtet, liegen die Bilder deshalb dort."""
+    return (mein_loginordner() if os.access(mein_loginordner(), os.W_OK) else DATA) / NAME
+
+
+def bilder_zeichnen(look):
+    ordner = bilder_ordner()
+    ordner.mkdir(parents=True, exist_ok=True)
+    print('Hintergrundbilder werden gezeichnet ...')
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        list(pool.map(lambda m: zeichnen(look, m, ordner / f'{look.name}-{m}.png'), MOTIVE))
+    for alt in {ordner, ordner.parent, DATA / NAME, DATA}:
+        for f in alt.glob(NAME + '-*.png') if alt.is_dir() else ():
+            if motiv_von(f) and not (alt == ordner and f.name.startswith(look.name + '-')):
+                f.unlink()
+    ordner_anmelden(ordner)
+    return ordner
+
+
+def eigenes_kopieren(bild):
+    """Ein eigenes Bild dort ablegen, wo der Login es lesen darf."""
     ordner = mein_loginordner()
-    if not os.access(ordner, os.W_OK) or not bild.is_file() or bild.is_relative_to('/usr/share'):
-        return None
-    ziel = ordner / (bild.name if bild.parent == DATA else EIGENES + bild.name)
-    for f in ordner.iterdir():
+    if not os.access(ordner, os.W_OK):
+        if 'AFLOAT_KOPIE' not in os.environ:
+            return bild
+        ordner = DATA
+    if bild.is_relative_to('/usr/share'):
+        return bild
+    ziel = ordner / (EIGENES + bild.name)
+    for f in ordner.glob(EIGENES + '*'):
         if f != ziel:
             f.unlink()
     shutil.copyfile(bild, ziel)
     ziel.chmod(0o644)
     return ziel
+
+
+def waehle_bild(look, wunsch, erstes_mal):
+    """Gibt das zu setzende Bild zurück, oder None, wenn das jetzige bleiben soll."""
+    ordner, jetzt = bilder_ordner(), aktuelles_bild()
+    if not wunsch:
+        motiv = motiv_von(jetzt)
+        if not erstes_mal and jetzt and jetzt.is_file() and not motiv:
+            wunsch = 'behalten'
+        else:
+            wunsch = motiv or 'huegel'
+    if wunsch == 'behalten' and not (jetzt and jetzt.is_file()):
+        wunsch = 'huegel'
+    if wunsch in MOTIVE:
+        bild = aktiv = ordner / f'{look.name}-{wunsch}.png'
+    else:
+        aktiv = jetzt if wunsch == 'behalten' else Path(wunsch).expanduser().resolve()
+        bild = eigenes_kopieren(aktiv)
+        if wunsch == 'behalten' and bild == aktiv:
+            bild = None
+        aktiv = bild or aktiv
+    (DATA / 'login-bild').write_text(str(aktiv))
+    return bild
+
+
+# Ordnerliste der Bildauswahl in den Systemeinstellungen
+ORDNERLISTE = HOME / '.config/cinnamon/backgrounds/user-folders.lst'
+
+
+def ordner_abmelden():
+    merker = DATA / 'ordnerliste.json'
+    if not merker.exists():
+        return
+    alt = json.loads(merker.read_text())
+    if ORDNERLISTE.exists():
+        zeilen = [z for z in ORDNERLISTE.read_text().splitlines(True) if z.strip() not in alt['unsere']]
+        if alt['neu'] and [z.strip() for z in zeilen] == alt['grund']:
+            ORDNERLISTE.unlink()
+            for d in (ORDNERLISTE.parent, ORDNERLISTE.parent.parent):
+                if not any(d.iterdir()):
+                    d.rmdir()
+        else:
+            ORDNERLISTE.write_text(''.join(zeilen))
+    merker.unlink()
+
+
+def ordner_anmelden(ordner):
+    ordner_abmelden()
+    neu = not ORDNERLISTE.exists()
+    # Ohne Liste zeigt Cinnamon den Bilder-Ordner, der soll dabei nicht verschwinden
+    eigene = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
+    grund = [eigene] if neu and eigene else []
+    text = ''.join(z + '\n' for z in grund) if neu else ORDNERLISTE.read_text()
+    if str(ordner) in text.splitlines():
+        return
+    (DATA / 'ordnerliste.json').write_text(json.dumps({'neu': neu, 'grund': grund, 'unsere': [str(ordner)]}))
+    ORDNERLISTE.parent.mkdir(parents=True, exist_ok=True)
+    ORDNERLISTE.write_text(text + str(ordner) + '\n')
+
+
+def bilder_umziehen(von, nach):
+    """Nach dem Ein- oder Ausschalten des Logins."""
+    if von == nach or not von.is_dir():
+        return
+    nach.mkdir(parents=True, exist_ok=True)
+    jetzt = aktuelles_bild()
+    for f in von.glob('*.png'):
+        shutil.copyfile(f, nach / f.name)
+        (nach / f.name).chmod(0o644)
+    if jetzt and jetzt.parent == von:
+        b = json.loads(BACKUP.read_text())
+        bild_setzen(b, nach / jetzt.name)
+        (DATA / 'login-bild').write_text(str(nach / jetzt.name))
+        Gio.Settings.sync()
+    ordner_anmelden(nach)
+    shutil.rmtree(von)
 
 
 def bild_setzen(b, bild):
@@ -630,37 +717,135 @@ def bild_setzen(b, bild):
         "[{'picture-uri': <%s>, 'picture-options': <'zoom'>, 'color-shading-type': <'solid'>, "
         "'primary-color': <'#000000'>, 'secondary-color': <'#000000'>}]" % q(bild.as_uri()))
 
+SPICES = HOME / '.config/cinnamon/spices'
+SPICE_WERTE = {
+    # Erweiterung "Rounded Corners", falls installiert
+    'RoundedCorners@klangman': {'auto-include': True, 'corner-radius': 12, 'corners-top': True, 'corners-bottom': True,
+                                'disable-maximized': False, 'new-install': 0},
+    # Erweiterung "Burn My Windows": 6 = Glide (sanft einschweben), 26 = Magic Lamp (in die Leiste gleiten)
+    'CinnamonBurnMyWindows@klangman': {
+        'open-window-effect': 6, 'close-window-effect': 6, 'dialog-open-effect': 6, 'dialog-close-effect': 6,
+        'minimize-effect': 26, 'unminimize-effect': 26, 'raise-effect': 1000,
+        'glide-animation-time': 260, 'magiclamp-animation-time': 420, 'enable-sound': False},
+    # Das Startmenü hat einen eigenen Schalter für Animationen, ab Werk aus
+    'menu@cinnamon.org': {'enable-animation': True},
+}
 
-ECKEN = HOME / '.config/cinnamon/spices/RoundedCorners@klangman/RoundedCorners@klangman.json'
-ECKEN_WERTE = {'auto-include': True, 'corner-radius': 12, 'corners-top': True, 'corners-bottom': True,
-               'disable-maximized': False}
+
+# Erweiterungen, die --effekte an holt, von Mints eigener Seite (dieselbe Quelle wie in den Systemeinstellungen)
+ERWEITERUNGEN = ('RoundedCorners@klangman', 'CinnamonBurnMyWindows@klangman')
+ERW_URL = 'https://cinnamon-spices.linuxmint.com/files/extensions/%s.zip'
+ERW_ORDNER = HOME / '.local/share/cinnamon/extensions'
 
 
-def ecken():
-    """Stimmt die Erweiterung "Rounded Corners" auf das Theme ab, falls sie installiert ist."""
-    merker = DATA / 'ecken.json'
-    try:
-        d = json.loads(ECKEN.read_text())
-    except (OSError, ValueError):
+def erweiterungen_holen():
+    """Lädt fehlende Erweiterungen und legt ihre Einstellungsdatei an. Gibt die vorhandenen zurück."""
+    merker = DATA / 'erweiterungen.json'
+    unsere = json.loads(merker.read_text()) if merker.exists() else []
+    da = []
+    for uuid in ERWEITERUNGEN:
+        ziel = ERW_ORDNER / uuid
+        if not ziel.exists():
+            print(f'Erweiterung {uuid} wird geladen ...')
+            try:
+                with urllib.request.urlopen(ERW_URL % uuid, timeout=30) as antwort:
+                    paket = zipfile.ZipFile(io.BytesIO(antwort.read()))
+                if not all(n.startswith(uuid + '/') and '..' not in n for n in paket.namelist()):
+                    raise OSError('unerwarteter Inhalt')
+                ERW_ORDNER.mkdir(parents=True, exist_ok=True)
+                merker.write_text(json.dumps(unsere := unsere + [uuid]))
+                paket.extractall(ERW_ORDNER)
+            except (OSError, zipfile.BadZipFile) as e:
+                HINWEISE.append(f'Die Erweiterung {uuid} ließ sich nicht laden ({e}). Alles andere ist eingerichtet.')
+                continue
+        da.append(uuid)
+        datei = SPICES / uuid / f'{uuid}.json'
+        if not datei.exists():
+            # Die höchste Fassung, die zum installierten Cinnamon passt
+            fassungen = [(zahl(f.parent.name), f) for f in ziel.glob('*/settings-schema.json') if zahl(f.parent.name) <= cinnamon_version()]
+            quelle = max(fassungen)[1] if fassungen else ziel / 'settings-schema.json'
+            if not quelle.exists():
+                continue
+            d = json.loads(quelle.read_text())
+            for v in d.values():
+                if isinstance(v, dict) and 'default' in v:
+                    v['value'] = v['default']
+            datei.parent.mkdir(parents=True, exist_ok=True)
+            datei.write_text(json.dumps(d, indent=4, ensure_ascii=False))
+    return da
+
+
+def zahl(text):
+    teile = re.findall(r'\d+', text)
+    return tuple(map(int, teile)) if re.match(r'\d', text) else (999,)
+
+
+def cinnamon_version():
+    return zahl(subprocess.run(['cinnamon', '--version'], capture_output=True, text=True).stdout.replace('Cinnamon ', '') or '0')
+
+
+def effekte(b, wunsch):
+    if not wunsch:
         return
-    werte = {k: v for k, v in ECKEN_WERTE.items() if k in d}
-    if merker.exists():      # nur beim ersten Mal, danach gilt, was dort eingestellt ist
-        return
-    merker.write_text(json.dumps({k: d[k]['value'] for k in werte}))
-    for k, v in werte.items():
-        d[k]['value'] = v
-    ECKEN.write_text(json.dumps(d, indent=4, ensure_ascii=False))
+    aktiv = settings('org.cinnamon').get_strv('enabled-extensions')
+    if wunsch == 'an':
+        neu = aktiv + [u for u in erweiterungen_holen() if u not in aktiv]
+    else:
+        neu = [u for u in aktiv if u not in ERWEITERUNGEN]
+    put(b, 'org.cinnamon', 'enabled-extensions', GLib.Variant('as', neu).print_(True))
 
 
-def ecken_zurueck():
-    merker = DATA / 'ecken.json'
-    if not merker.exists() or not ECKEN.exists():
+def erweiterungen_weg():
+    """Nur die, die Afloat selbst geholt hat."""
+    merker = DATA / 'erweiterungen.json'
+    for uuid in json.loads(merker.read_text()) if merker.exists() else ():
+        shutil.rmtree(ERW_ORDNER / uuid, ignore_errors=True)
+        shutil.rmtree(SPICES / uuid, ignore_errors=True)
+    for d in (ERW_ORDNER, SPICES):
+        if merker.exists() and d.is_dir() and not any(d.iterdir()):
+            d.rmdir()
+
+
+def spices():
+    """Nur beim ersten Mal, danach gilt, was der Benutzer dort einstellt."""
+    merker = DATA / 'spices.json'
+    alt = json.loads(merker.read_text()) if merker.exists() else {}
+    frueher = DATA / 'ecken.json'      # Merker der Vorversion
+    if frueher.exists():
+        alt[str(SPICES / 'RoundedCorners@klangman/RoundedCorners@klangman.json')] = json.loads(frueher.read_text())
+    for uuid, werte in SPICE_WERTE.items():
+        for f in (SPICES / uuid).glob('*.json'):
+            try:
+                d = json.loads(f.read_text())
+            except ValueError:
+                continue
+            if str(f) in alt:
+                continue
+            alt[str(f)] = {k: d[k]['value'] for k in werte if 'value' in d.get(k, {})}
+            merker.write_text(json.dumps(alt))
+            for k in alt[str(f)]:
+                d[k]['value'] = werte[k]
+            f.write_text(json.dumps(d, indent=4, ensure_ascii=False))
+    merker.write_text(json.dumps(alt))
+    frueher.unlink(missing_ok=True)
+
+
+def spices_zurueck():
+    merker = DATA / ('spices.json' if (DATA / 'spices.json').exists() else 'ecken.json')
+    if not merker.exists():
         return
-    d = json.loads(ECKEN.read_text())
-    for k, v in json.loads(merker.read_text()).items():
-        if k in d and d[k]['value'] == ECKEN_WERTE[k]:
-            d[k]['value'] = v
-    ECKEN.write_text(json.dumps(d, indent=4, ensure_ascii=False))
+    alt = json.loads(merker.read_text())
+    if merker.name == 'ecken.json':
+        alt = {str(SPICES / 'RoundedCorners@klangman/RoundedCorners@klangman.json'): alt}
+    for f, werte in alt.items():
+        f = Path(f)
+        if not f.exists():
+            continue
+        d = json.loads(f.read_text())
+        for k, v in werte.items():
+            if k in d and d[k]['value'] == SPICE_WERTE[f.parent.name].get(k):
+                d[k]['value'] = v
+        f.write_text(json.dumps(d, indent=4, ensure_ascii=False))
 
 
 def spice_menue():
@@ -695,14 +880,17 @@ def menue_symbol_zurueck():
             f.write_text(json.dumps(d, indent=4, ensure_ascii=False))
 
 
-def an(look, mode, wunsch):
-    if not settings('org.cinnamon'):
-        sys.exit('Das hier ist kein Cinnamon-Desktop. Nichts geändert.')
+def fehlende_pakete():
     missing = [p for p in PACKAGES if not installed(p)]
     if not Path('/usr/share/icons', ZEIGER).exists():
         missing.append('mint-cursor-themes')
-    if installed('libreoffice-core') and not installed('libreoffice-style-sifr'):
-        missing.append('libreoffice-style-sifr')
+    return missing
+
+
+def an(look, mode, wunsch):
+    if not settings('org.cinnamon'):
+        sys.exit('Das hier ist kein Cinnamon-Desktop. Nichts geändert.')
+    missing = fehlende_pakete()
     if missing:
         print('Diese Pakete fehlen noch:', ', '.join(missing))
         if subprocess.run(['sudo', 'apt-get', 'install', '-y', *missing]).returncode:
@@ -714,7 +902,8 @@ def an(look, mode, wunsch):
     build_theme(look)
     icons = build_icons(look)
     (DATA / 'menue').write_text(look.menue)
-    bild, aktiv = waehle_bild(look, wunsch, erstes_mal)
+    bilder_zeichnen(look)
+    bild = waehle_bild(look, wunsch, erstes_mal)
     write_gtk3()
     write_gtk4(look)
     write_mozilla(look)
@@ -735,7 +924,11 @@ def an(look, mode, wunsch):
     put(b, 'org.cinnamon.theme', 'name', q(look.name))
     if bild:
         bild_setzen(b, bild)
-    ecken()
+    # Nemo: mehr Ruhe, die Menüzeile erscheint mit der Alt-Taste
+    put(b, 'org.nemo.window-state', 'start-with-menu-bar', 'false', einmal=True)
+    put(b, 'org.nemo.window-state', 'sidebar-width', '210', einmal=True)
+    effekte(b, EFFEKTE)
+    spices()
     if icons == look.name:
         menue_symbol(b, f'afloat-{look.menue}-symbolic')
     for k, v in (('desktop-effects', 'true'), ('desktop-effects-on-menus', 'true'), ('desktop-effects-on-dialogs', 'true'),
@@ -776,11 +969,10 @@ def an(look, mode, wunsch):
     ziel = THEMES / look.name
     remove_own(THEMES, ziel)
     remove_own(HOME / '.icons', HOME / '.icons' / look.name)
-    for f in DATA.glob('*.png'):
-        if f != aktiv:
-            f.unlink()
     if laeuft('firefox', 'firefox-bin', 'thunderbird', 'thunderbird-bin'):
         print('Firefox und Thunderbird zeigen den neuen Look erst nach einem Neustart.')
+    for h in HINWEISE:
+        print('ACHTUNG:', h)
     print('Fertig. Falls etwas noch alt aussieht: Strg+Alt+Esc lädt Cinnamon neu (unter Wayland neu anmelden).')
     print('Rückgängig: python3 afloat.py aus')
 
@@ -831,7 +1023,9 @@ def aus():
     remove_own(THEMES)
     remove_own(HOME / '.icons')
     menue_symbol_zurueck()
-    ecken_zurueck()
+    spices_zurueck()
+    erweiterungen_weg()
+    ordner_abmelden()
     remove_mozilla()
     remove_libreoffice()
     for f in (GTK3, GTK4):
@@ -843,7 +1037,7 @@ def aus():
             d.rmdir()
     if os.access(mein_loginordner(), os.W_OK):
         for f in mein_loginordner().iterdir():
-            f.unlink()
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
     shutil.rmtree(DATA)
     print('Alles ist wieder wie vorher. Die installierten Pakete bleiben erhalten.')
 
@@ -865,26 +1059,63 @@ def login():
         sys.exit('Bitte zuerst "an" ausführen, der Login übernimmt dann denselben Look.')
     if not Path('/usr/sbin/slick-greeter').exists() and not shutil.which('slick-greeter'):
         sys.exit('Der Login-Bildschirm von Mint (slick-greeter) ist hier nicht installiert.')
+    if not Path((DATA / 'login-bild').read_text()).is_file():
+        sys.exit('Das Hintergrundbild fehlt. Bitte einmal ./install.sh ausführen, danach noch einmal "login".')
     if als_root('_login', '--home', str(HOME), '--theme', aktiv.name):
         sys.exit(1)
-    # Eigenes Hintergrundbild dort ablegen, wo der Login es lesen darf
-    bild = login_kopie(Path((DATA / 'login-bild').read_text()))
-    if bild:
+    bilder_umziehen(DATA / NAME, bilder_ordner())
+    bild = Path((DATA / 'login-bild').read_text())
+    if not motiv_von(bild) and eigenes_kopieren(bild) != bild:
         b = json.loads(BACKUP.read_text())
-        bild_setzen(b, bild)
-        sichern(b)
+        bild_setzen(b, eigenes_kopieren(bild))
         Gio.Settings.sync()
     print('Jeder Benutzer mit Afloat sieht dort sein eigenes Hintergrundbild, sobald er ./install.sh ausgeführt hat.')
 
 
 def login_aus():
-    bild = Path((DATA / 'login-bild').read_text()) if (DATA / 'login-bild').exists() else None
-    if bild and bild.is_file() and BACKUP.exists() and mein_loginordner() in \
-            Path(Gio.File.new_for_uri(settings('org.cinnamon.desktop.background').get_string('picture-uri')).get_path() or '/').parents:
-        b = json.loads(BACKUP.read_text())
-        bild_setzen(b, bild)
-        Gio.Settings.sync()
+    if BACKUP.exists():
+        bilder_umziehen(mein_loginordner() / NAME, DATA / NAME)
+        jetzt = aktuelles_bild()
+        if jetzt and jetzt.parent == mein_loginordner() and jetzt.is_file():      # eigenes Bild
+            shutil.copyfile(jetzt, DATA / jetzt.name)
+            bild_setzen(json.loads(BACKUP.read_text()), DATA / jetzt.name)
+            (DATA / 'login-bild').write_text(str(DATA / jetzt.name))
+            Gio.Settings.sync()
     sys.exit(als_root('_login-aus'))
+
+
+# ---------- Für einen anderen Benutzer ----------
+def root_fuer(name, argumente):
+    """Führt an oder aus im Konto eines anderen Benutzers aus, mit dessen Rechten."""
+    try:
+        u = pwd.getpwnam(name)
+    except KeyError:
+        sys.exit(f'Den Benutzer {name} gibt es nicht. Nichts geändert.')
+    if not 1000 <= u.pw_uid < 60000 or not Path(u.pw_dir).is_dir():
+        sys.exit(f'{name} ist kein normales Benutzerkonto. Nichts geändert.')
+    if argumente[0] == 'an' and (fehlt := fehlende_pakete()):
+        if subprocess.run(['apt-get', 'install', '-y', *fehlt]).returncode:
+            sys.exit('Die Pakete ließen sich nicht installieren. Nichts geändert.')
+    # Der andere Benutzer darf nicht in diesen Ordner schauen, deshalb eine Kopie auf Zeit
+    with tempfile.TemporaryDirectory(prefix='afloat-') as tmp:
+        kopie = Path(tmp) / 'afloat'
+        shutil.copytree(HERE, kopie, ignore=shutil.ignore_patterns('.git', '__pycache__'))
+        if '--bild' in argumente:
+            n = argumente.index('--bild') + 1
+            if argumente[n] not in (*MOTIVE, 'behalten'):
+                quelle = Path(argumente[n])
+                (Path(tmp) / 'bild').mkdir()
+                argumente[n] = str(shutil.copyfile(quelle, Path(tmp) / 'bild' / quelle.name))
+        subprocess.run(['chmod', '-R', 'a+rX', tmp], check=True)
+        env = {'HOME': u.pw_dir, 'USER': name, 'LOGNAME': name, 'PATH': '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin',
+               'LANG': os.environ.get('LANG', 'C.UTF-8'), 'AFLOAT_KOPIE': '1'}
+        bus, start = Path(f'/run/user/{u.pw_uid}'), ['dbus-run-session', '--']
+        if (bus / 'bus').exists():      # gerade angemeldet: die Änderung kommt dort sofort an
+            env.update(XDG_RUNTIME_DIR=str(bus), DBUS_SESSION_BUS_ADDRESS=f'unix:path={bus}/bus')
+            start = []
+        print(f'Benutzer {name}:')
+        return subprocess.run([*start, sys.executable, str(kopie / 'afloat.py'), *argumente], env=env, cwd='/',
+                              user=u.pw_uid, group=u.pw_gid, extra_groups=os.getgrouplist(name, u.pw_gid)).returncode
 
 
 def root_login(home, name):
@@ -948,13 +1179,17 @@ def root_login_aus():
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('was', choices=['an', 'aus', 'login', 'login-aus', '_login', '_login-aus'],
+    p.add_argument('was', choices=['an', 'aus', 'login', 'login-aus', '_login', '_login-aus', '_fuer'],
                    metavar='an|aus|login|login-aus')
     p.add_argument('--apps', choices=['mitte', 'links', 'alles-mitte'])
     p.add_argument('--modus', choices=['dunkel', 'hell'], default='dunkel')
     p.add_argument('--farbe', choices=list(FARBEN), default='blau')
-    p.add_argument('--bild', help='huegel, berge, verlauf, bogen, behalten oder Pfad zu einem eigenen Bild')
+    p.add_argument('--bild', help=', '.join(MOTIVE) + ', behalten oder Pfad zu einem eigenen Bild')
     p.add_argument('--menue', choices=sorted(f.stem for f in (HERE / 'menue').glob('*.svg')))
+    p.add_argument('--fuer', metavar='BENUTZER', help='für einen anderen Benutzer (fragt nach dem Passwort)')
+    p.add_argument('--libreoffice', choices=['ruhig', 'voll'], help='aufgeräumte oder volle Ansicht in LibreOffice')
+    p.add_argument('--effekte', choices=['an', 'aus'], help='Fenster-Animationen und runde Ecken unten, lädt zwei Erweiterungen')
+    p.add_argument('--weiter', help=argparse.SUPPRESS)
     p.add_argument('--home', help=argparse.SUPPRESS)
     p.add_argument('--theme', help=argparse.SUPPRESS)
     a = p.parse_args()
@@ -962,12 +1197,26 @@ if __name__ == '__main__':
     if a.was.startswith('_'):
         if not root:
             sys.exit('Bitte "login" ohne Unterstrich verwenden.')
+        if a.was == '_fuer':
+            sys.exit(root_fuer(a.fuer, json.loads(a.weiter)))
         root_login(a.home, a.theme) if a.was == '_login' else root_login_aus()
         sys.exit()
     if root:
         sys.exit('Bitte ohne sudo starten.')
     if a.bild and a.bild not in (*MOTIVE, 'behalten') and not Path(a.bild).expanduser().is_file():
         sys.exit(f'Das Bild {a.bild} gibt es nicht. Motive: ' + ', '.join(MOTIVE) + '. Nichts geändert.')
+    if a.fuer and a.fuer != pwd.getpwuid(os.getuid()).pw_name:
+        if a.was not in ('an', 'aus'):
+            sys.exit('--fuer geht mit "an" und "aus". Der Login gilt ohnehin für alle Benutzer.')
+        weiter = [a.was]
+        if a.was == 'an':
+            for k in ('modus', 'farbe', 'apps', 'menue', 'bild', 'libreoffice', 'effekte'):
+                if v := getattr(a, k):
+                    weiter += ['--' + k, str(Path(v).expanduser().resolve()) if k == 'bild' and v not in (*MOTIVE, 'behalten') else v]
+        sys.exit(als_root('_fuer', '--fuer', a.fuer, '--weiter', json.dumps(weiter)))
+    if a.libreoffice:
+        LO_WUNSCH = a.libreoffice
+    EFFEKTE = a.effekte
     if a.was == 'an':
         an_sicher(Look(a.modus, a.farbe, menue_wahl(a.menue)), a.apps, a.bild)
     elif a.was == 'aus':
