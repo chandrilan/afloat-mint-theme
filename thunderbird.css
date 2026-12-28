@@ -1,4 +1,8 @@
 /* von Afloat angelegt */
+/* Dieselbe Datei gilt auch für Seiteninhalte: nur die Oberfläche und eigene Seiten, nie Webseiten oder Mails */
+@-moz-document url-prefix("chrome:"), regexp("about:(?!blank|srcdoc).*") {
+/* Farben nur, wenn das Programm selbst hell bzw. dunkel zeigt, sonst passt die Schrift nicht dazu */
+@media (prefers-color-scheme: @schema) {
 :root, body {
   --layout-background-0: @inhalt !important;
   --layout-background-1: @bg2 !important;
@@ -24,4 +28,6 @@
   --color-accent-primary: @linie !important;
   --link-color: @linie !important;
   --text-color-link: @linie !important;
+}
+}
 }

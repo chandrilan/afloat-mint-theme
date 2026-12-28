@@ -1,4 +1,8 @@
 /* von Afloat angelegt */
+/* Dieselbe Datei gilt auch für Seiteninhalte: nur die Oberfläche und eigene Seiten, nie Webseiten oder Mails */
+@-moz-document url-prefix("chrome:"), regexp("about:(?!blank|srcdoc).*") {
+/* Farben nur, wenn das Programm selbst hell bzw. dunkel zeigt, sonst passt die Schrift nicht dazu */
+@media (prefers-color-scheme: @schema) {
 :root@normal, :host(body), :root@normal body {
   --color-accent-primary: @linie !important;
   --color-accent-primary-hover: color-mix(in srgb, @linie 88%, @fg) !important;
@@ -34,6 +38,9 @@
 :root@normal #navigator-toolbox, :root@normal #nav-bar, :root@normal #PersonalToolbar { background-color: @bg2 !important; }
 :root@normal #TabsToolbar, :root@normal #titlebar { background-color: @bg !important; }
 :root@normal notification-message, :root@normal .infobar { --info-bar-background-color: @bg2 !important; }
+:root@normal .search-handoff-button { background-color: @bg2 !important; border-color: @bg4 !important; }
+}
 .tab-background { border-radius: 10px !important; outline-color: transparent !important; }
 #urlbar-background, .urlbar-background { border-radius: 12px !important; }
-:root@normal .search-handoff-button { background-color: @bg2 !important; border-color: @bg4 !important; border-radius: 16px !important; }
+.search-handoff-button { border-radius: 16px !important; }
+}
