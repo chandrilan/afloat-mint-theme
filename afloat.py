@@ -72,6 +72,8 @@ class Look:
                     '@glanz': hx(hls(self.ah * 360, self.al + .17, min(1, self.as_ + .15))),
                     '@inhalt': '#ffffff' if self.hell else hx(hls(self.h, t[0], sat)),
                     '@rand': 'rgba(0,0,0,0.10)' if self.hell else 'rgba(255,255,255,0.08)'}
+        # Private Fenster von Firefox haben immer weiße Schrift, helle Flächen kämen dort nicht in Frage
+        self.css['@normal'] = ':not([privatebrowsingmode="temporary"], .private)' if self.hell else ''
         # Hervorhebung beim Zeigen und für das Angewählte: nur ein Hauch in Richtung Schriftfarbe
         for k, anteil in (('@leise', .055), ('@ruhig', .1)):
             self.css[k] = hx(misch(unhx(self.css['@bg']), unhx(self.css['@fg']), anteil))
