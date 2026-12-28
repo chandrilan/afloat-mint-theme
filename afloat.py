@@ -339,6 +339,12 @@ def write_velocitty(look):
     VELOCITTY.write_text(text)
 
 
+def gtk4_version():
+    r = subprocess.run(['dpkg-query', '-W', '-f=${Version}', 'libgtk-4-1'], capture_output=True, text=True)
+    m = re.match(r'(?:\d+:)?(\d+)\.(\d+)', r.stdout)
+    return (int(m[1]), int(m[2])) if m else (0, 0)
+
+
 def write_gtk4(look):
     """Neuere Apps (libadwaita) übernehmen vom Theme nur den Akzent, die Flächen kommen von hier."""
     if GTK4.exists() and MARKE not in GTK4.read_text():
@@ -347,12 +353,14 @@ def write_gtk4(look):
     c = look.css
     flaechen = {'window': c['@bg2'], 'view': '#ffffff' if look.hell else c['@bg'], 'headerbar': c['@bg2'],
                 'sidebar': c['@bg2'], 'secondary-sidebar': c['@bg'], 'dialog': c['@bg2'], 'popover': c['@bg']}
-    text = MARKE + '\n'
-    for k, v in flaechen.items():
-        text += f'@define-color {k.replace("-", "_")}_bg_color {v};\n'
+    text = ''.join(f'@define-color {k.replace("-", "_")}_bg_color {v};\n' for k, v in flaechen.items())
     text += ':root {\n' + ''.join(f'  --{k}-bg-color: {v};\n' for k, v in flaechen.items()) + '}\n'
+    # Schaltet eine App selbst auf hell oder dunkel, behält sie ihre eigenen Flächen, sonst passt die Schrift nicht.
+    # Die Bedingung kennt GTK erst ab 4.20, ältere würden den ganzen Block verwerfen.
+    if gtk4_version() >= (4, 20):
+        text = f'@media (prefers-color-scheme: {"light" if look.hell else "dark"}) {{\n{text}}}\n'
     GTK4.parent.mkdir(parents=True, exist_ok=True)
-    GTK4.write_text(text)
+    GTK4.write_text(MARKE + '\n' + text)
 
 
 def mozilla_profile():
