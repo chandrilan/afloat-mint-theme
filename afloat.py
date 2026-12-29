@@ -314,12 +314,15 @@ def write_gtk3(look):
                     f'{item}:selected, {item}:selected:hover {{ background-color: {look.css["@voll"]}; text-shadow: none; }}\n')
 
 
+# Die normalen Farben liegen in der Mitte: als Schrift lesbar und als Fläche unter Schrift, wie bei Menüleisten in mc
+# oder Einrichtungsdialogen. Beides zugleich geht nur bis zu einem Kontrast von rund 3. Blau ist dunkler, weil mc darauf auch farbige Namen schreibt.
 TERMINAL = {
-    'dunkel': ['#2b3448', '#f28b95', '#9ad8a9', '#f0cb8d', '#8fb0ff', '#c9a7f5', '#8ad3e0', '#cfd6e4',
+    'dunkel': ['#1c2232', '#ea4253', '#3a9650', '#b27817', '#36589b', '#9b5ded', '#2b8fa1', '#e6eaf4',
                '#55617c', '#ffa3ac', '#b2e8bf', '#ffdda6', '#adc5ff', '#dabffc', '#a7e5ef', '#f2f5fb'],
-    # Die beiden "Weiß" sind im hellen Modus dunkel, sonst wäre solcher Text unsichtbar
-    'hell': ['#2b3140', '#b3372f', '#2f7d4f', '#8a6100', '#3458c0', '#7a48b8', '#1b7484', '#454c5e',
-             '#6b7384', '#c9483f', '#2f8552', '#8f660c', '#4d70d8', '#8d5ccb', '#207d8d', '#737b8d'],
+    # Im hellen Modus ist "Weiß" ein mittleres Grau: als Schrift noch sichtbar, als Fläche hell genug für schwarze Schrift.
+    # Rot, Blau und Magenta sind dunkel, weil darauf meist weiße Schrift steht, die anderen heller für schwarze.
+    'hell': ['#10131b', '#842823', '#2e7a4d', '#8f6500', '#1f3573', '#5a3588', '#1a6f7e', '#8a90a0',
+             '#6b7384', '#c9483f', '#2f8552', '#8f660c', '#4d70d8', '#8d5ccb', '#207d8d', '#878e9e'],
 }
 VELOCITTY = HOME / '.local/share/velocitty/palettes' / f'{NAME}.palette'
 
@@ -741,6 +744,14 @@ def eigenes_kopieren(bild):
     return ziel
 
 
+def ist_bild(pfad):
+    try:
+        GdkPixbuf.Pixbuf.new_from_file(str(Path(pfad).expanduser()))
+        return True
+    except GLib.Error:
+        return False
+
+
 def waehle_bild(look, wunsch, erstes_mal):
     """Gibt das zu setzende Bild zurück, oder None, wenn das jetzige bleiben soll."""
     ordner, jetzt = bilder_ordner(), aktuelles_bild()
@@ -1130,6 +1141,23 @@ def noch_da(key, old):
                                              Path(f'/usr/share/{ordner}'), Path(f'/usr/local/share/{ordner}')))
 
 
+def noch_offen():
+    """Bricht ab, bevor etwas geändert wird: offene Programme schreiben ihre Einstellungen beim Beenden wieder zurück."""
+    if not BACKUP.exists():
+        return
+    offen = []
+    if (DATA / 'libreoffice.json').exists() and laeuft('soffice.bin'):
+        offen.append('LibreOffice')
+    for ort, vorlage in mozilla_profile():
+        name = 'Firefox' if vorlage == 'firefox.css' else 'Thunderbird'
+        # Die Sperrdatei bleibt nach einem Absturz liegen, deshalb zählt sie nur zusammen mit dem laufenden Programm
+        if name not in offen and os.path.lexists(ort / 'lock') and laeuft(name.lower(), name.lower() + '-bin'):
+            offen.append(name)
+    if offen:
+        wer = ' und '.join(offen)
+        sys.exit(f'Bitte zuerst {wer} schließen und dann noch einmal entfernen. Sonst blieben dort Einstellungen zurück. Nichts geändert.')
+
+
 def aus():
     if not BACKUP.exists():
         sys.exit('Kein Backup gefunden, es gibt nichts zurückzusetzen.')
@@ -1352,7 +1380,10 @@ def frage(text, auswahl, vorgabe, pfad=False):
         if antwort.isdecimal() and 1 <= int(antwort) <= len(auswahl):
             return auswahl[int(antwort) - 1]
         if pfad and Path(antwort).expanduser().is_file():
-            return antwort
+            if ist_bild(antwort):
+                return antwort
+            print('  Diese Datei lässt sich nicht als Bild öffnen.')
+            continue
         print('  Bitte Nummer oder Name eingeben' + (', oder den Pfad zu einem Bild.' if pfad else '.'))
 
 
@@ -1426,6 +1457,7 @@ if __name__ == '__main__':
     p.add_argument('--effekte', choices=['an', 'aus'], help='Fenster-Animationen und runde Ecken unten, lädt zwei Erweiterungen')
     p.add_argument('--fragen', action='store_true', help='alle Optionen der Reihe nach abfragen')
     p.add_argument('--wie-bisher', action='store_true', help='Modus und Farbe vom jetzigen Stand übernehmen (für update.sh)')
+    p.add_argument('--nur-pruefen', action='store_true', help=argparse.SUPPRESS)      # für uninstall.sh
     p.add_argument('--weiter', help=argparse.SUPPRESS)
     p.add_argument('--home', help=argparse.SUPPRESS)
     p.add_argument('--theme', help=argparse.SUPPRESS)
@@ -1459,6 +1491,8 @@ if __name__ == '__main__':
             sys.exit('\nAbgebrochen. Nichts geändert.')
     if a.bild and a.bild not in (*MOTIVE, 'behalten') and not Path(a.bild).expanduser().is_file():
         sys.exit(f'Das Bild {a.bild} gibt es nicht. Motive: ' + ', '.join(MOTIVE) + '. Nichts geändert.')
+    if a.bild and a.bild not in (*MOTIVE, 'behalten') and not ist_bild(a.bild):
+        sys.exit(f'{a.bild} lässt sich nicht als Bild öffnen. Nichts geändert.')
     if a.fuer and a.fuer != pwd.getpwuid(os.getuid()).pw_name:
         if a.was not in ('an', 'aus'):
             sys.exit('--fuer geht mit "an" und "aus". Der Login gilt ohnehin für alle Benutzer.')
@@ -1474,7 +1508,9 @@ if __name__ == '__main__':
     if a.was == 'an':
         an_sicher(Look(a.modus, a.farbe, menue_wahl(a.menue)), a.apps, a.bild)
     elif a.was == 'aus':
-        aus()
+        noch_offen()
+        if not a.nur_pruefen:
+            aus()
     elif a.was == 'login':
         login()
     else:

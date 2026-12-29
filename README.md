@@ -107,6 +107,8 @@ Haben auch andere Benutzer des Rechners Afloat eingeschaltet, bekommen sie die n
 
 Geht beim ersten Einschalten etwas schief, rollt das Skript alles selbst zurück.
 
+Vorher Firefox, Thunderbird und LibreOffice schließen. Ist noch eines davon offen, bricht das Entfernen ab, ohne etwas zu ändern.
+
 `./uninstall.sh` setzt alle geänderten Einstellungen auf den Stand vor dem ersten Einschalten zurück. Was du seitdem an denselben Einstellungen geändert hast (etwa an der Leiste oder am Hintergrundbild), geht dabei verloren. Installierte Pakete bleiben.
 
 ## Nach einem Mint-Upgrade
